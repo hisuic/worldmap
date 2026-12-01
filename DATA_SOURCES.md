@@ -10,6 +10,8 @@
 
 都市の位置と名称には、Natural Earth の「1:10m Populated Places」を使用しています。主要都市は主に人口順で選び、一部を知名度や地域性に基づいて調整しています。小国では町や地区も表示し、都市の位置を GeoNames で補っています。都市名は一部表記を調整しています。 [Natural Earth Populated Places](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/) · [GeoNames](https://www.geonames.org/) · [GeoNames CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
+都市名は英語を基本とし、英語と異なる現地語表記を確認できた場合は一覧で併記します。現地語名は Natural Earth と Wikidata の多言語ラベルを使い、一部を辞書や公的資料で補っています。 [Wikidata ライセンス（CC0）](https://www.wikidata.org/wiki/Wikidata:Licensing) · [モーレ語辞典](https://mooreburkina.com/sites/www.mooreburkina.com/files/pdf-files/Dictionnaire%20Moor%C3%A9%20-%20%20fran%C3%A7ais%20-%20%20English.pdf#page=95) · [キリバス司法年次報告](https://www.fedcourt.gov.au/__data/assets/pdf_file/0012/30810/Kiribati-Annual-Court-Report-2012-2014.pdf#page=88) · [ニュージーランド国立図書館](https://natlib.govt.nz/records/22599468)
+
 首都の変更や複数の首都をもつ国には個別に対応しています。インドネシアはジャカルタ、赤道ギニアは2026年1月2日付の政令に基づきシウダー・デ・ラ・パスを掲載しています。 [インドネシア憲法裁判所](https://en.mkri.id/news/details/2026-05-12/Capital_Relocation_Depends_on_Issuance_of_Presidential_Decree) · [赤道ギニア政府](https://www.guineaecuatorialpress.com/index.php/noticias/el_presidente_de_la_republica_proclama_la_ciudad_de_la_paz_como_capital_de_la_republica_de_guinea_ecuatorial_con_la_firma_de_un_decreto_ley)
 
 エルサレムについてはイスラエルとパレスチナの首都に関する立場を各国の詳細画面に記載しています。 [国連のパレスチナ問題に関する報告書](https://www.un.org/unispal/document/ceirpp-report-2sep2026/)
@@ -22,7 +24,7 @@
 
 ## 再生成
 
-データは `public/atlas/` に同梱されています。再生成時は Python 3 を使います。スクリプトが固定リビジョンの Natural Earth と flag-icons を取得します。挨拶文、首都の補正、一部の都市は `scripts/` に収録しています。
+データは `public/atlas/` に同梱されています。再生成時は Python 3 を使います。スクリプトが固定リビジョンの Natural Earth と flag-icons を取得します。挨拶文、首都の補正、一部の都市、2026年12月1日時点で取得した Wikidata の現地語名は `scripts/` に収録しています。
 
 ```sh
 python3 scripts/build-atlas.py

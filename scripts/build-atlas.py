@@ -37,6 +37,42 @@ COUNTRY_NAMES = {
     "mn": "モンゴル",
     "th": "タイ",
 }
+COUNTRY_NAMES_EN = {
+    "ci": "Côte d’Ivoire",
+    "cn": "China",
+    "cv": "Cabo Verde",
+    "cz": "Czechia",
+    "tl": "Timor-Leste",
+    "tr": "Türkiye",
+    "us": "United States",
+}
+LOCAL_NAME_COLUMNS = {
+    "ar": "NAME_AR",
+    "bn": "NAME_BN",
+    "de": "NAME_DE",
+    "el": "NAME_EL",
+    "es": "NAME_ES",
+    "fa": "NAME_FA",
+    "fa-AF": "NAME_FA",
+    "fr": "NAME_FR",
+    "he": "NAME_HE",
+    "hi": "NAME_HI",
+    "hu": "NAME_HU",
+    "id": "NAME_ID",
+    "it": "NAME_IT",
+    "ja": "NAME_JA",
+    "ko": "NAME_KO",
+    "nl": "NAME_NL",
+    "pl": "NAME_PL",
+    "pt": "NAME_PT",
+    "ru": "NAME_RU",
+    "sv": "NAME_SV",
+    "tr": "NAME_TR",
+    "uk": "NAME_UK",
+    "ur": "NAME_UR",
+    "vi": "NAME_VI",
+    "zh-Hans": "NAME_ZH",
+}
 # Keep additional coastline detail where a small territory or coastal capital
 # would otherwise be hard to place on its country map.
 DETAILED_GEOMETRY = {
@@ -68,11 +104,16 @@ def natural_earth(cache, name):
 
 def languages_by_country():
     languages = {}
-    for tag, (language, greeting, codes) in read_json(SOURCE / "greetings.json").items():
+    for tag, (language, greeting, codes, language_en) in read_json(SOURCE / "greetings.json").items():
         for code in codes.split():
             if code in languages:
                 raise ValueError(f"Duplicate country code: {code}")
-            languages[code] = {"language": language, "languageTag": tag, "greeting": greeting}
+            languages[code] = {
+                "language": language,
+                "languageEn": language_en,
+                "languageTag": tag,
+                "greeting": greeting,
+            }
     if len(languages) != 195:
         raise ValueError("The quiz must contain 193 UN members and two observer states.")
     return languages
@@ -160,27 +201,44 @@ def places_by_country(features, countries):
     return by_country
 
 
-def label_place(feature, names):
+def label_place(feature, japanese_names, place_names, local_names, language):
     properties = feature["properties"]
-    name = names.get(properties["NAME"]) or properties["NAME_JA"] or properties["NAME"]
+    source_name = properties["NAME"]
+    name = japanese_names.get(source_name) or properties["NAME_JA"] or source_name
+    name_en = properties["NAME_EN"] or source_name
     lon, lat = feature["geometry"]["coordinates"]
-    return place_from_row((name, lon, lat))
+    name_local = local_names.get(properties["WIKIDATAID"])
+    if not name_local and language in LOCAL_NAME_COLUMNS:
+        name_local = properties[LOCAL_NAME_COLUMNS[language]]
+    if source_name in place_names:
+        name_en, name_local = place_names[source_name]
+    return place_from_row((name, lon, lat, name_en, name_local))
 
 
 def place_from_row(row):
-    name, lon, lat = row
-    return {"name": name, "coordinates": [coordinate(lon), coordinate(lat)]}
+    name, lon, lat, name_en, *local_names = row
+    result = {"name": name, "nameEn": name_en}
+    name_local = local_names[0] if local_names else None
+    if name_local and name_local.casefold() != name_en.casefold():
+        result["nameLocal"] = name_local
+    result["coordinates"] = [coordinate(lon), coordinate(lat)]
+    return result
 
 
-def build_places(code, places, overrides):
+def build_places(code, places, overrides, local_names, language):
     by_name = {place["properties"]["NAME"]: place for place in places}
-    names = overrides["placeNames"].get(code, {})
+    japanese_names = overrides["placeNames"].get(code, {})
+    place_names = overrides["localizedPlaceNames"].get(code, {})
+
+    def label(place):
+        return label_place(place, japanese_names, place_names, local_names, language)
+
     explicit = overrides["capitals"].get(code)
     name_override = overrides["capitalBySourceName"].get(code)
     if explicit:
         capital = place_from_row(explicit)
     elif name_override:
-        capital = label_place(by_name.pop(name_override), names)
+        capital = label(by_name.pop(name_override))
     else:
         candidates = [
             name for name, place in by_name.items()
@@ -188,13 +246,10 @@ def build_places(code, places, overrides):
         ]
         if len(candidates) != 1:
             raise ValueError(f"Select a capital for {code}: {candidates}")
-        capital = label_place(by_name.pop(candidates[0]), names)
+        capital = label(by_name.pop(candidates[0]))
 
     if code in overrides["citiesBySourceName"]:
-        cities = [
-            label_place(by_name[name], names)
-            for name in overrides["citiesBySourceName"][code]
-        ]
+        cities = [label(by_name[name]) for name in overrides["citiesBySourceName"][code]]
     else:
         places_by_population = sorted(
             by_name.values(), key=lambda place: -place["properties"]["POP_MAX"]
@@ -202,7 +257,7 @@ def build_places(code, places, overrides):
         cities = []
         city_names = {capital["name"]}
         for place in places_by_population:
-            city = label_place(place, names)
+            city = label(place)
             dx = abs(city["coordinates"][0] - capital["coordinates"][0])
             dy = abs(city["coordinates"][1] - capital["coordinates"][1])
             if explicit and dx < 0.03 and dy < 0.03:
@@ -240,6 +295,7 @@ def generate(cache, stage):
     place_features = natural_earth(cache, "ne_10m_populated_places")
     places = places_by_country(place_features, countries_high)
     overrides = read_json(SOURCE / "place-overrides.json")
+    local_names = read_json(SOURCE / "wikidata-place-names.json")
     world = make_world(world_50m, countries_low, countries_high)
     if {feature["id"] for feature in world if "id" in feature} != languages.keys():
         raise ValueError("A quiz country is missing from the world map.")
@@ -249,17 +305,23 @@ def generate(cache, stage):
         p = countries_high[code]["properties"]
         name = COUNTRY_NAMES.get(code, p["NAME_JA"])
         region = REGION_OVERRIDES.get(code) or REGIONS[p["CONTINENT"]]
-        capital, cities = build_places(code, places[code], overrides)
+        capital, cities = build_places(code, places[code], overrides, local_names, phrases["languageTag"])
         country = {
             "code": code,
             "name": name,
+            "nameEn": COUNTRY_NAMES_EN.get(code, p["NAME_EN"]),
             "region": region,
             "flag": f"atlas/flags/{code}.svg",
             **phrases,
             "capital": capital,
             "cities": cities,
         }
-        for field, group in (("capitalLabel", "capitalLabels"), ("capitalNote", "capitalNotes")):
+        for field, group in (
+            ("capitalLabel", "capitalLabels"),
+            ("capitalLabelEn", "capitalLabelsEn"),
+            ("capitalNote", "capitalNotes"),
+            ("capitalNoteEn", "capitalNotesEn"),
+        ):
             if code in overrides[group]:
                 country[field] = overrides[group][code]
         countries.append(country)
