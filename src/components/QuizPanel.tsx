@@ -31,7 +31,7 @@ function NameChoices({
 }) {
   const [query, setQuery] = useState('')
   const normalizedQuery = normalizedName(query.trim())
-  const choices = countries.filter((country) => normalizedName(country.nameEn).includes(normalizedQuery))
+  const choices = countries.filter((country) => normalizedName(country.nameEn).startsWith(normalizedQuery))
 
   return (
     <>
