@@ -12,6 +12,8 @@ type ResultDialogProps = {
 
 export function ResultDialog({ country, geography, onClose, onNext }: ResultDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const capitalLabel = country.capitalLabel ?? '首都'
+  const cityHeading = country.cities.length ? '首都・主な都市' : capitalLabel
 
   useEffect(() => {
     const element = dialog.current
@@ -49,12 +51,13 @@ export function ResultDialog({ country, geography, onClose, onNext }: ResultDial
               <h3><MessageCircle size={16} aria-hidden="true" /> {country.language}のあいさつ</h3>
               <p lang={country.languageTag} dir="auto">{country.greeting}</p>
             </section>
-            <section className="result-cities" aria-label="首都と主要都市">
-              <h3><MapPin size={16} aria-hidden="true" /> 首都と主要都市</h3>
+            <section className="result-cities" aria-labelledby="cities-title">
+              <h3 id="cities-title"><MapPin size={16} aria-hidden="true" /> {cityHeading}</h3>
               <ul>
-                <li><span className="city-dot capital-dot" />{country.capital.name}<span className="capital-label">首都</span></li>
+                <li><span className="city-dot capital-dot" />{country.capital.name}<span className="capital-label">{capitalLabel}</span></li>
                 {country.cities.map((city) => <li key={city.name}><span className="city-dot" />{city.name}</li>)}
               </ul>
+              {country.capitalNote && <p className="capital-note">{country.capitalNote}</p>}
             </section>
           </div>
         </div>

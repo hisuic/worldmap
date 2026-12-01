@@ -259,8 +259,9 @@ def generate(cache, stage):
             "capital": capital,
             "cities": cities,
         }
-        if code in overrides["capitalNotes"]:
-            country["capitalNote"] = overrides["capitalNotes"][code]
+        for field, group in (("capitalLabel", "capitalLabels"), ("capitalNote", "capitalNotes")):
+            if code in overrides[group]:
+                country[field] = overrides[group][code]
         countries.append(country)
 
     flags = stage / "flags"
