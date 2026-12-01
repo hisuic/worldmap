@@ -1,0 +1,29 @@
+# データの出典
+
+## 収録範囲
+
+クイズは国連加盟国193か国と、オブザーバー国家のバチカン（聖座）・パレスチナを対象にしています。地域分類は Natural Earth の大陸区分に基づきます。 [国連加盟国一覧](https://www.un.org/en/about-us/member-states) · [国連オブザーバー国家](https://www.un.org/en/about-us/non-member-states)
+
+## 地図と都市
+
+国境線は Natural Earth の「Admin 0 – Countries」の 1:50m データを使用し、小国や島の一部には 1:10m データを使用しています。国境線は出典の実効支配に基づく描画を採用しています。縮尺による海岸線の省略や国境上の都市の位置により、マーカーが境界線の外に見える場合があります。 [Natural Earth 1:50m](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/) · [Natural Earth 1:10m](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/) · [利用条件（パブリックドメイン）](https://www.naturalearthdata.com/about/terms-of-use/)
+
+都市の位置と名称には、Natural Earth の「1:10m Populated Places」を使用しています。主要都市は主に人口順で選び、一部を知名度や地域性に基づいて調整しています。小国では町や地区も表示し、都市の位置を GeoNames で補っています。都市名は一部表記を調整しています。 [Natural Earth Populated Places](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/) · [GeoNames](https://www.geonames.org/) · [GeoNames CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+首都の変更や複数の首都をもつ国には個別に対応しています。インドネシアはジャカルタ、赤道ギニアは2026年1月2日付の政令に基づきシウダー・デ・ラ・パスを掲載しています。 [インドネシア憲法裁判所](https://en.mkri.id/news/details/2026-05-12/Capital_Relocation_Depends_on_Issuance_of_Presidential_Decree) · [赤道ギニア政府](https://www.guineaecuatorialpress.com/index.php/noticias/el_presidente_de_la_republica_proclama_la_ciudad_de_la_paz_como_capital_de_la_republica_de_guinea_ecuatorial_con_la_firma_de_un_decreto_ley)
+
+エルサレムについてはイスラエルとパレスチナの首都に関する立場を各国の詳細画面に記載しています。 [国連のパレスチナ問題に関する報告書](https://www.un.org/unispal/document/ceirpp-report-2sep2026/)
+
+## 国旗と挨拶
+
+国旗のSVGは MIT ライセンスの flag-icons 7.6.0 を同梱しています。通常は 4:3 の版を使い、スイスとバチカンには正方形の版を使っています。アフガニスタンは同国の国連代表部が用いている三色旗を採用しています。 [flag-icons](https://github.com/lipis/flag-icons/tree/v7.6.0) · [同梱のライセンス全文](public/atlas/flags/LICENSE.txt) · [アフガニスタン国連代表部](https://afghanmission-un.org/wp-content/uploads/2026/09/AFG-Statement-UNSC-16-September-2026.pdf)
+
+挨拶文は、それぞれの国の公用語、国語、または広く使われる言語のうち一つを選び、本アプリ用に作成しています。
+
+## 再生成
+
+データは `public/atlas/` に同梱されています。再生成時は Python 3 を使います。スクリプトが固定リビジョンの Natural Earth と flag-icons を取得します。挨拶文、首都の補正、一部の都市は `scripts/` に収録しています。
+
+```sh
+python3 scripts/build-atlas.py
+```

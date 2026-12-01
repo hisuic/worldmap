@@ -1,0 +1,296 @@
+#!/usr/bin/env python3
+"""Build the committed, static atlas assets. This is optional for app builds."""
+
+import argparse
+from collections import defaultdict
+import json
+from pathlib import Path
+import shutil
+import tarfile
+from tempfile import TemporaryDirectory
+from urllib.request import urlopen
+
+ROOT = Path(__file__).resolve().parents[1]
+OUTPUT = ROOT / "public" / "atlas"
+SOURCE = Path(__file__).resolve().parent
+NATURAL_EARTH_REVISION = "f1890d9f152c896d250a77557a5751a93d494776"
+NATURAL_EARTH_URL = (
+    "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/"
+    f"{NATURAL_EARTH_REVISION}/geojson"
+)
+FLAG_ARCHIVE_URL = "https://registry.npmjs.org/flag-icons/-/flag-icons-7.6.0.tgz"
+
+REGIONS = {
+    "Africa": "アフリカ",
+    "Asia": "アジア",
+    "Europe": "ヨーロッパ",
+    "North America": "北アメリカ",
+    "Oceania": "オセアニア",
+    "South America": "南アメリカ",
+}
+REGION_OVERRIDES = {"mv": "アジア", "mu": "アフリカ", "sc": "アフリカ"}
+COUNTRY_NAMES = {
+    "cn": "中国",
+    "kp": "北朝鮮",
+    "kr": "韓国",
+    "ml": "マリ",
+    "mn": "モンゴル",
+    "th": "タイ",
+}
+# Keep additional coastline detail where a small territory or coastal capital
+# would otherwise be hard to place on its country map.
+DETAILED_GEOMETRY = {
+    "bb", "bh", "bs", "cv", "cy", "dj", "fj", "fm", "gm", "gn", "il", "ki",
+    "km", "lb", "lr", "mc", "mh", "mv", "nr", "pt", "pw", "sc", "tv", "va", "vc",
+}
+SQUARE_FLAGS = {"ch", "va"}
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def download(cache, filename, url):
+    destination = cache / filename
+    if not destination.exists():
+        print(f"Downloading {filename}")
+        partial = destination.with_suffix(".part")
+        with urlopen(url, timeout=90) as source, partial.open("wb") as output:
+            shutil.copyfileobj(source, output)
+        partial.replace(destination)
+    return destination
+
+
+def natural_earth(cache, name):
+    path = download(cache, f"worldmap-{name}.json", f"{NATURAL_EARTH_URL}/{name}.geojson")
+    return read_json(path)["features"]
+
+
+def languages_by_country():
+    languages = {}
+    for tag, (language, greeting, codes) in read_json(SOURCE / "greetings.json").items():
+        for code in codes.split():
+            if code in languages:
+                raise ValueError(f"Duplicate country code: {code}")
+            languages[code] = {"language": language, "languageTag": tag, "greeting": greeting}
+    if len(languages) != 195:
+        raise ValueError("The quiz must contain 193 UN members and two observer states.")
+    return languages
+
+
+def country_features(features, country_codes):
+    by_code = {}
+    for feature in features:
+        properties = feature["properties"]
+        code = properties["ISO_A2_EH"].lower()
+        if code not in country_codes:
+            continue
+        # Prefer the country itself where Natural Earth also assigns the
+        # ISO code to a territory, enclave, or other map unit.
+        if code not in by_code or properties["ADM0_A3"] == properties["ISO_A3_EH"]:
+            by_code[code] = feature
+    return by_code
+
+
+def coordinate(value):
+    return round(value, 5) or 0
+
+
+def ring_for_d3(ring, exterior):
+    ring = [[coordinate(x), coordinate(y)] for x, y in ring]
+    # D3 uses clockwise exterior rings for polygons smaller than a hemisphere.
+    signed_area = sum(
+        x1 * y2 - x2 * y1
+        for (x1, y1), (x2, y2) in zip(ring, ring[1:])
+    )
+    clockwise = signed_area < 0
+    if clockwise != exterior:
+        ring.reverse()
+    return ring
+
+
+def compact_geometry(source):
+    def polygon(rings):
+        return [ring_for_d3(ring, index == 0) for index, ring in enumerate(rings)]
+
+    kind = source["type"]
+    if kind == "Polygon":
+        coordinates = polygon(source["coordinates"])
+    else:
+        coordinates = [polygon(rings) for rings in source["coordinates"]]
+    return {"type": kind, "coordinates": coordinates}
+
+
+def make_world(low_detail, countries_low, countries_high):
+    code_by_feature = {id(feature): code for code, feature in countries_low.items()}
+    features = []
+    for original in low_detail:
+        code = code_by_feature.get(id(original))
+        feature = countries_high[code] if code in DETAILED_GEOMETRY else original
+        simplified = {
+            "type": "Feature",
+            "properties": {"code": code},
+            "geometry": compact_geometry(feature["geometry"]),
+        }
+        if code:
+            simplified["id"] = code
+        features.append(simplified)
+    for code in sorted(countries_high.keys() - countries_low.keys()):
+        features.append({
+            "type": "Feature",
+            "id": code,
+            "properties": {"code": code},
+            "geometry": compact_geometry(countries_high[code]["geometry"]),
+        })
+    return features
+
+
+def places_by_country(features, countries):
+    country_codes = {
+        feature["properties"]["ADM0_A3"]: code for code, feature in countries.items()
+    }
+    by_country = defaultdict(list)
+    for feature in features:
+        properties = feature["properties"]
+        code = country_codes.get(properties["ADM0_A3"])
+        if code is None and properties["ISO_A2"].lower() in countries:
+            code = properties["ISO_A2"].lower()
+        if code:
+            by_country[code].append(feature)
+    return by_country
+
+
+def label_place(feature, names):
+    properties = feature["properties"]
+    name = names.get(properties["NAME"]) or properties["NAME_JA"] or properties["NAME"]
+    lon, lat = feature["geometry"]["coordinates"]
+    return place_from_row((name, lon, lat))
+
+
+def place_from_row(row):
+    name, lon, lat = row
+    return {"name": name, "coordinates": [coordinate(lon), coordinate(lat)]}
+
+
+def build_places(code, places, overrides):
+    by_name = {place["properties"]["NAME"]: place for place in places}
+    names = overrides["placeNames"].get(code, {})
+    explicit = overrides["capitals"].get(code)
+    name_override = overrides["capitalBySourceName"].get(code)
+    if explicit:
+        capital = place_from_row(explicit)
+    elif name_override:
+        capital = label_place(by_name.pop(name_override), names)
+    else:
+        candidates = [
+            name for name, place in by_name.items()
+            if place["properties"]["FEATURECLA"] == "Admin-0 capital"
+        ]
+        if len(candidates) != 1:
+            raise ValueError(f"Select a capital for {code}: {candidates}")
+        capital = label_place(by_name.pop(candidates[0]), names)
+
+    if code in overrides["citiesBySourceName"]:
+        cities = [
+            label_place(by_name[name], names)
+            for name in overrides["citiesBySourceName"][code]
+        ]
+    else:
+        places_by_population = sorted(
+            by_name.values(), key=lambda place: -place["properties"]["POP_MAX"]
+        )
+        cities = []
+        city_names = {capital["name"]}
+        for place in places_by_population:
+            city = label_place(place, names)
+            dx = abs(city["coordinates"][0] - capital["coordinates"][0])
+            dy = abs(city["coordinates"][1] - capital["coordinates"][1])
+            if explicit and dx < 0.03 and dy < 0.03:
+                continue
+            if city["name"] not in city_names:
+                cities.append(city)
+                city_names.add(city["name"])
+            if len(cities) == 3:
+                break
+
+    cities.extend(
+        place_from_row(place) for place in overrides["supplementalCities"].get(code, [])
+    )
+    return capital, cities[:3]
+
+
+def write_json(path, body):
+    path.write_text(body + "\n", encoding="utf-8")
+
+
+def json_line(value):
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
+def collection_rows(values):
+    return "[\n" + ",\n".join(map(json_line, values)) + "\n]"
+
+
+def generate(cache, stage):
+    world_50m = natural_earth(cache, "ne_50m_admin_0_countries")
+    world_10m = natural_earth(cache, "ne_10m_admin_0_countries")
+    languages = languages_by_country()
+    countries_low = country_features(world_50m, languages)
+    countries_high = country_features(world_10m, languages)
+    place_features = natural_earth(cache, "ne_10m_populated_places")
+    places = places_by_country(place_features, countries_high)
+    overrides = read_json(SOURCE / "place-overrides.json")
+    world = make_world(world_50m, countries_low, countries_high)
+    if {feature["id"] for feature in world if "id" in feature} != languages.keys():
+        raise ValueError("A quiz country is missing from the world map.")
+
+    countries = []
+    for code, phrases in sorted(languages.items()):
+        p = countries_high[code]["properties"]
+        name = COUNTRY_NAMES.get(code, p["NAME_JA"])
+        region = REGION_OVERRIDES.get(code) or REGIONS[p["CONTINENT"]]
+        capital, cities = build_places(code, places[code], overrides)
+        country = {
+            "code": code,
+            "name": name,
+            "region": region,
+            "flag": f"atlas/flags/{code}.svg",
+            **phrases,
+            "capital": capital,
+            "cities": cities,
+        }
+        if code in overrides["capitalNotes"]:
+            country["capitalNote"] = overrides["capitalNotes"][code]
+        countries.append(country)
+
+    flags = stage / "flags"
+    flags.mkdir()
+    archive = download(cache, "worldmap-flag-icons.tgz", FLAG_ARCHIVE_URL)
+    with tarfile.open(archive, "r:gz") as tar:
+        (flags / "LICENSE.txt").write_bytes(tar.extractfile("package/LICENSE").read())
+        for code in languages:
+            aspect = "1x1" if code in SQUARE_FLAGS else "4x3"
+            svg = tar.extractfile(f"package/flags/{aspect}/{code}.svg").read()
+            (flags / f"{code}.svg").write_bytes(svg)
+
+    write_json(stage / "countries.json", collection_rows(countries))
+    write_json(stage / "world.json", '{"type":"FeatureCollection","features":' + collection_rows(world) + "}")
+    print(f"Generated {len(countries)} countries, {len(world)} map features, and {len(countries)} flags.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cache", type=Path, help="reuse the upstream files in this directory")
+    args = parser.parse_args()
+
+    with TemporaryDirectory(prefix="worldmap-atlas-") as scratch:
+        cache = args.cache or Path(scratch) / "cache"
+        cache.mkdir(parents=True, exist_ok=True)
+        stage = Path(scratch) / "atlas"
+        stage.mkdir()
+        generate(cache, stage)
+        shutil.copytree(stage, OUTPUT, dirs_exist_ok=True)
+
+
+if __name__ == "__main__":
+    main()

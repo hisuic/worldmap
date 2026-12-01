@@ -1,0 +1,17 @@
+世界の国旗と地図クイズ — データの出典
+
+地図と都市
+Made with Natural Earth. Free vector and raster map data at naturalearthdata.com.
+https://www.naturalearthdata.com/about/terms-of-use/
+
+小国の一部の都市と町
+GeoNames, modified for this quiz (selected places and Japanese names).
+https://www.geonames.org/
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+国旗
+flag-icons 7.6.0, copyright © 2013 Panayiotis Lipiridis.
+https://github.com/lipis/flag-icons
+MIT License
+flags/LICENSE.txt
