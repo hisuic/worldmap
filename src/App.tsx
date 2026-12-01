@@ -35,8 +35,9 @@ export default function App() {
   const [loadFailed, setLoadFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [mastered, setMastered] = useState(readMastered)
+  const [mode, setMode] = useState<'quiz' | 'explore'>('quiz')
   const [round, setRound] = useState<Round | null>(null)
-  const [resultOpen, setResultOpen] = useState(false)
+  const [details, setDetails] = useState<Country | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -65,9 +66,10 @@ export default function App() {
 
   const countries = atlas?.countries ?? noCountries
   const completedCount = countries.filter((country) => mastered.has(country.code)).length
+  const exploring = mode === 'explore'
 
   function selectFlag(country: Country) {
-    setResultOpen(false)
+    setDetails(null)
     setRound({ stage: 'name', country })
     focusElement('quiz-title')
   }
@@ -92,12 +94,17 @@ export default function App() {
   }
 
   function selectLocation(code: string) {
+    if (exploring) {
+      const country = countries.find((entry) => entry.code === code)
+      if (country) setDetails(country)
+      return
+    }
     if (round?.stage !== 'map') return
 
     if (round.country.code === code) {
       setMastered((previous) => new Set(previous).add(code))
       setRound({ stage: 'done', country: round.country })
-      setResultOpen(true)
+      setDetails(round.country)
     } else {
       setRound({ ...round, wrongCode: code })
     }
@@ -109,8 +116,15 @@ export default function App() {
   }
 
   function closeResult() {
-    setResultOpen(false)
-    focusElement('quiz-title')
+    setDetails(null)
+    if (exploring && details) {
+      const code = details.code
+      requestAnimationFrame(() => {
+        document.querySelector<SVGGElement>(`[data-country-code="${code}"]`)?.focus({ preventScroll: true })
+      })
+    } else {
+      focusElement('quiz-title')
+    }
   }
 
   return (
@@ -122,8 +136,12 @@ export default function App() {
             World Atlas
           </a>
         </h1>
+        <div className="mode-switch" role="group" aria-label="Atlas mode">
+          <button type="button" aria-pressed={!exploring} onClick={() => setMode('quiz')}>Quiz</button>
+          <button type="button" aria-pressed={exploring} onClick={() => setMode('explore')}>Explore</button>
+        </div>
         <div className="header-tools">
-          {atlas && (
+          {atlas && !exploring && (
             <div className="progress-summary">
               <span><span className="progress-label">Solved </span><strong>{completedCount}</strong> / {countries.length}</span>
               <progress max={countries.length} value={completedCount} aria-label="Countries solved" />
@@ -133,17 +151,17 @@ export default function App() {
         </div>
       </header>
 
-      <main className={atlas ? 'workspace' : 'workspace is-loading'}>
+      <main className={exploring ? 'workspace is-exploring' : atlas ? 'workspace' : 'workspace is-loading'}>
         <section className="panel map-panel" id="map-panel" tabIndex={-1} aria-label="World map">
           <div className="map-stage">
             {atlas ? (
               <WorldMap
                 geography={atlas.geography}
                 countries={countries}
-                interactive={round?.stage === 'map'}
+                interactive={exploring || round?.stage === 'map'}
                 onSelectCountry={selectLocation}
-                incorrectCountryId={round?.stage === 'map' ? round.wrongCode : undefined}
-                correctCountryId={round?.stage === 'done' ? round.country.code : undefined}
+                incorrectCountryId={!exploring && round?.stage === 'map' ? round.wrongCode : undefined}
+                correctCountryId={!exploring && round?.stage === 'done' ? round.country.code : undefined}
               />
             ) : (
               <div className="atlas-loading" role="status">
@@ -165,7 +183,7 @@ export default function App() {
               </div>
             )}
             <div className="map-feedback" role="status">
-              {round?.stage === 'map' && (
+              {!exploring && round?.stage === 'map' && (
                 round.wrongCode
                   ? <span className="error"><CircleX size={15} aria-hidden="true" /> Incorrect. Keep looking for {round.country.nameEn}.</span>
                   : <span>Find {round.country.nameEn} on the map.</span>
@@ -174,18 +192,18 @@ export default function App() {
           </div>
         </section>
 
-        {round && (
+        {!exploring && round && (
           <QuizPanel
             countries={countries}
             round={round}
             onRandom={selectRandom}
             onName={selectName}
             onFlags={showFlags}
-            onResult={() => setResultOpen(true)}
+            onResult={() => setDetails(round.country)}
           />
         )}
 
-        {atlas && (
+        {!exploring && atlas && (
           <FlagGallery
             countries={countries}
             mastered={mastered}
@@ -196,8 +214,13 @@ export default function App() {
         )}
       </main>
 
-      {atlas && resultOpen && round?.stage === 'done' && (
-        <ResultDialog country={round.country} geography={atlas.geography} onClose={closeResult} onNext={selectRandom} />
+      {atlas && details && (
+        <ResultDialog
+          country={details}
+          geography={atlas.geography}
+          onClose={closeResult}
+          onNext={exploring ? undefined : selectRandom}
+        />
       )}
     </>
   )

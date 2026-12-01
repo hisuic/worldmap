@@ -111,13 +111,17 @@ ol {
 }
 
 .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   min-height: var(--header-height);
   padding-inline: 12px 6px;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   border-bottom: 1px solid var(--line);
+  background: var(--surface);
 }
 
 .site-header h1 {
@@ -126,7 +130,7 @@ ol {
 }
 
 .brand {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
   white-space: nowrap;
@@ -143,11 +147,43 @@ ol {
   color: var(--on-solid);
 }
 
+.mode-switch {
+  display: flex;
+  border: 1px solid var(--line-strong);
+}
+
+.mode-switch button {
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 0;
+  background: var(--surface);
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+.mode-switch button:hover {
+  background: var(--surface-hover);
+}
+
+.mode-switch button[aria-pressed="true"] {
+  color: var(--on-solid);
+  background: var(--solid);
+}
+
+.mode-switch button:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
 .header-tools,
 .progress-summary {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.header-tools {
+  justify-self: end;
 }
 
 .progress-summary {
@@ -213,6 +249,10 @@ ol {
   min-height: 280px;
 }
 
+.workspace.is-exploring {
+  grid-template: "map" minmax(0, 1fr) / minmax(0, 1fr);
+}
+
 @media (min-width: 801px) {
   .workspace:has(.name-choices) {
     min-height: 400px;
@@ -229,11 +269,16 @@ ol {
   display: flex;
   flex-direction: column;
   border-inline-end: 1px solid var(--line);
+  scroll-margin-top: var(--header-height);
 }
 
 .workspace.is-loading .map-panel {
   grid-column: 1 / -1;
   border-inline-end: 0;
+}
+
+.workspace.is-exploring .map-panel {
+  border: 0;
 }
 
 .quiz-panel {
@@ -267,7 +312,7 @@ ol {
   font-size: .9rem;
   line-height: 1.4;
   font-weight: 750;
-  scroll-margin-top: 6px;
+  scroll-margin-top: calc(var(--header-height) + 6px);
 }
 
 .panel-header h2:focus-visible,
@@ -836,6 +881,10 @@ html:has(.result-dialog[open]) {
     height: clamp(206px, 53vw, min(380px, 51dvh));
   }
 
+  .workspace.is-exploring .map-stage {
+    height: calc(100dvh - var(--header-height));
+  }
+
   .map-feedback {
     font-size: .72rem;
   }
@@ -880,12 +929,41 @@ html:has(.result-dialog[open]) {
   }
 }
 
+@media (max-width: 460px) {
+  .site-header {
+    display: flex;
+    justify-content: space-between;
+    padding-inline: 8px 3px;
+    gap: 6px;
+  }
+
+  .mode-switch button {
+    padding-inline: 7px;
+  }
+
+  .brand-icon,
+  .progress-summary progress,
+  .progress-label {
+    display: none;
+  }
+}
+
 @media (max-width: 320px) {
-  .progress-summary progress {
-    width: 23px;
+  .site-header h1 {
+    font-size: .82rem;
+  }
+
+  .header-tools {
+    gap: 2px;
   }
 
   .flag-grid {
     grid-template-columns: repeat(auto-fill, minmax(45px, 1fr));
+  }
+}
+
+@media (max-width: 300px) {
+  .progress-summary {
+    display: none;
   }
 }

@@ -7,7 +7,7 @@ type ResultDialogProps = {
   country: Country
   geography: AtlasGeography
   onClose: () => void
-  onNext: () => void
+  onNext?: () => void
 }
 
 function CityName({ city }: { city: City }) {
@@ -45,7 +45,7 @@ export function ResultDialog({ country, geography, onClose, onNext }: ResultDial
         <header className="result-header">
           <div className="result-flag"><img src={atlasUrl(country.flag)} alt={`Flag of ${country.nameEn}`} /></div>
           <div>
-            <p className="result-success"><Check size={14} strokeWidth={3} aria-hidden="true" /> Correct!</p>
+            {onNext && <p className="result-success"><Check size={14} strokeWidth={3} aria-hidden="true" /> Correct!</p>}
             <h2 id="result-title">{country.nameEn}</h2>
           </div>
           <button type="button" className="icon-button close-result" aria-label="Close country details" onClick={onClose}>
@@ -71,7 +71,9 @@ export function ResultDialog({ country, geography, onClose, onNext }: ResultDial
         </div>
         <footer className="result-footer">
           <button type="button" className="button button-secondary" onClick={onClose}>Close</button>
-          <button type="button" className="button button-primary" onClick={onNext}><Shuffle size={17} aria-hidden="true" /> Next question</button>
+          {onNext && (
+            <button type="button" className="button button-primary" onClick={onNext}><Shuffle size={17} aria-hidden="true" /> Next question</button>
+          )}
         </footer>
       </article>
     </dialog>
