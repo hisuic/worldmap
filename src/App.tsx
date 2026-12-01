@@ -160,6 +160,7 @@ export default function App() {
                 countries={countries}
                 interactive={exploring || round?.stage === 'map'}
                 onSelectCountry={selectLocation}
+                solvedCountryCodes={exploring ? undefined : mastered}
                 incorrectCountryId={!exploring && round?.stage === 'map' ? round.wrongCode : undefined}
                 correctCountryId={!exploring && round?.stage === 'done' ? round.country.code : undefined}
               />

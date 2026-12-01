@@ -33,6 +33,7 @@ type WorldMapProps = {
   countries: readonly Country[]
   interactive?: boolean
   onSelectCountry: (code: string) => void
+  solvedCountryCodes?: ReadonlySet<string>
   incorrectCountryId?: string | null
   correctCountryId?: string | null
 }
@@ -224,6 +225,7 @@ export function WorldMap({
   countries,
   interactive = false,
   onSelectCountry,
+  solvedCountryCodes,
   incorrectCountryId,
   correctCountryId,
 }: WorldMapProps) {
@@ -440,15 +442,16 @@ export function WorldMap({
               ))}
             </g>
             {map.targets.map((target) => {
+              const solved = solvedCountryCodes?.has(target.code) ?? false
               const status = target.code === correctCountryId
                 ? ' is-correct'
                 : target.code === incorrectCountryId ? ' is-incorrect' : ''
-              const emphasized = interactive || status !== ''
+              const emphasized = interactive || solved || status !== ''
               const showMarker = target.area * camera.scale ** 2 < (emphasized ? smallCountryArea : overviewMarkerArea)
 
               return (
                 <g
-                  className={`world-map__target${interactive ? ' is-selectable' : ''}${status}`}
+                  className={`world-map__target${interactive ? ' is-selectable' : ''}${solved ? ' is-solved' : ''}${status}`}
                   key={target.code}
                   ref={(element) => {
                     if (element) targetElements.current.set(target.code, element)
@@ -458,6 +461,7 @@ export function WorldMap({
                   role={interactive ? 'button' : undefined}
                   tabIndex={interactive ? (target.code === (focusedCode ?? defaultTarget?.code) ? 0 : -1) : undefined}
                   aria-label={interactive ? target.name : undefined}
+                  aria-description={interactive && solved ? 'Solved' : undefined}
                   onFocus={interactive ? (event) => handleTargetFocus(event, target) : undefined}
                   onKeyDown={interactive ? (event) => handleTargetKey(event, target) : undefined}
                   onClick={interactive ? (event) => handleTargetClick(event, target) : undefined}

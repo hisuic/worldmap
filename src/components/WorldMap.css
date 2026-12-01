@@ -59,8 +59,7 @@
   cursor: pointer;
 }
 
-.world-map__target.is-selectable:hover .world-map__land,
-.world-map__target:focus-visible .world-map__land {
+.world-map__target:where(.is-selectable:hover, :focus-visible) .world-map__land {
   fill: var(--map-hover);
 }
 
@@ -74,6 +73,14 @@
   stroke: var(--map-boundary);
   stroke-width: 0.75;
   vector-effect: non-scaling-stroke;
+}
+
+.world-map__target.is-solved :is(.world-map__land, .world-map__marker) {
+  fill: var(--map-solved);
+}
+
+.world-map__target.is-solved .world-map__marker {
+  stroke: var(--map-land);
 }
 
 .world-map__target:focus-visible .world-map__marker {
@@ -97,6 +104,11 @@
   fill: var(--map-correct);
   stroke: var(--map-boundary);
   stroke-width: 1.4;
+}
+
+.world-map__target.is-correct.is-solved :is(.world-map__land, .world-map__marker) {
+  fill: var(--map-solved);
+  stroke: var(--map-correct);
 }
 
 .world-map__controls {
