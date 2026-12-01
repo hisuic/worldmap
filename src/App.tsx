@@ -185,9 +185,12 @@ export default function App() {
             )}
             <div className="map-feedback" role="status">
               {!exploring && round?.stage === 'map' && (
-                round.wrongCode
-                  ? <span className="error"><CircleX size={15} aria-hidden="true" /> Incorrect. Keep looking for {round.country.nameEn}.</span>
-                  : <span>Find {round.country.nameEn} on the map.</span>
+                <span>
+                  {round.wrongCode && (
+                    <strong className="answer-incorrect"><CircleX size={15} aria-hidden="true" /> Incorrect!</strong>
+                  )}
+                  <span>Find {round.country.nameEn} on the map.</span>
+                </span>
               )}
             </div>
           </div>

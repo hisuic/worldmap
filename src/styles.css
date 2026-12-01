@@ -16,6 +16,8 @@
   --solid: #171717;
   --solid-hover: #383838;
   --on-solid: #fff;
+  --answer-correct: #196940;
+  --answer-incorrect: #b4232c;
   --map-water: #f2f2f2;
   --map-land: #858585;
   --map-solved: #494949;
@@ -43,6 +45,8 @@
   --solid: #ededed;
   --solid-hover: #cfcfcf;
   --on-solid: #171717;
+  --answer-correct: #7ada9f;
+  --answer-incorrect: #ff858d;
   --map-water: #171717;
   --map-land: #707070;
   --map-solved: #454545;
@@ -257,7 +261,7 @@ ol {
 
 @media (min-width: 801px) {
   .workspace:has(.name-choices) {
-    min-height: 400px;
+    min-height: 630px;
   }
 }
 
@@ -347,22 +351,28 @@ ol {
 
 .map-feedback > span {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   padding: 5px 8px;
   border: 1px solid var(--line);
   background: var(--surface);
 }
 
-.error,
+.answer-correct {
+  color: var(--answer-correct);
+}
+
+.answer-incorrect {
+  color: var(--answer-incorrect);
+}
+
 .name-feedback,
-.answer-status {
+.answer-status,
+.map-feedback strong {
   display: flex;
   align-items: center;
   gap: 5px;
-}
-
-.error svg,
-.name-feedback svg {
-  flex-shrink: 0;
 }
 
 .atlas-loading {
@@ -502,7 +512,7 @@ ol {
 }
 
 .name-choices {
-  max-height: 106px;
+  max-height: 212px;
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--line);
@@ -900,7 +910,7 @@ html:has(.result-dialog[open]) {
   }
 
   .name-choices {
-    max-height: 133px;
+    max-height: 266px;
   }
 
   .name-choices button {

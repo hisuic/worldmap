@@ -89,8 +89,8 @@ export function QuizPanel({ countries, round, onRandom, onName, onFlags, onResul
           </div>
           {round.stage === 'name' ? <h3>Which country's flag?</h3> : (
             <div>
-              <p className="answer-status" role="status">
-                <CircleCheck size={16} aria-hidden="true" /> {round.stage === 'map' ? 'Correct country name!' : 'Correct!'}
+              <p className="answer-status answer-correct" role="status">
+                <CircleCheck size={16} aria-hidden="true" /> Correct!
               </p>
               <h3>{round.country.nameEn}</h3>
             </div>
@@ -99,8 +99,8 @@ export function QuizPanel({ countries, round, onRandom, onName, onFlags, onResul
         {round.stage === 'name' && (
           <>
             <NameChoices key={round.country.code} countries={countries} wrongName={round.wrongName} onName={onName} />
-            <div className="name-feedback" role="status">
-              {round.wrongName && <><CircleX size={15} aria-hidden="true" /> Incorrect. Try again.</>}
+            <div className="name-feedback answer-incorrect" role="status">
+              {round.wrongName && <><CircleX size={15} aria-hidden="true" /> Incorrect!</>}
             </div>
           </>
         )}
