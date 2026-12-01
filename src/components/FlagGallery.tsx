@@ -34,25 +34,30 @@ export function FlagGallery({ countries, mastered, selectedCode, onSelect, onRan
           </button>
         ))}
       </div>
-      <ul className="flag-grid">
-        {visible.map((country, index) => {
-          const completed = mastered.has(country.code)
-          return (
-            <li key={country.code}>
-              <button
-                type="button"
-                className="flag-tile"
-                aria-label={`国旗 ${index + 1}${completed ? '（正解済み）' : ''}`}
-                aria-pressed={country.code === selectedCode}
-                onClick={() => onSelect(country)}
-              >
-                <img className="flag-preview" src={atlasUrl(country.flag)} alt="" loading="lazy" decoding="async" />
-                {completed && <span className="flag-completed"><Check size={12} strokeWidth={3} aria-hidden="true" /></span>}
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+      <div className="flag-scroll">
+        <ul className="flag-grid">
+          {visible.map((country, index) => {
+            const completed = mastered.has(country.code)
+            return (
+              <li key={country.code}>
+                <button
+                  type="button"
+                  className="flag-tile"
+                  aria-label={`国旗 ${index + 1}${completed ? '（正解済み）' : ''}`}
+                  aria-pressed={country.code === selectedCode}
+                  onClick={() => onSelect(country)}
+                >
+                  <img className="flag-preview" src={atlasUrl(country.flag)} alt="" loading="lazy" decoding="async" />
+                  {completed && <span className="flag-completed"><Check size={12} strokeWidth={3} aria-hidden="true" /></span>}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+        <footer className="site-footer">
+          <a href={atlasUrl('atlas/credits.txt')}>データの出典とライセンス</a>
+        </footer>
+      </div>
     </section>
   )
 }

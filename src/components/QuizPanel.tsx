@@ -1,4 +1,4 @@
-import { ArrowDown, Check, CircleCheck, CircleX, Flag, MapPin, Search, Shuffle } from 'lucide-react'
+import { Check, CircleCheck, CircleX, Flag, Search } from 'lucide-react'
 import { useState } from 'react'
 import { atlasUrl, type Country } from '../atlas'
 
@@ -9,7 +9,7 @@ export type Round =
 
 type QuizPanelProps = {
   countries: Country[]
-  round: Round | null
+  round: Round
   onRandom: () => void
   onName: (country: Country) => void
   onFlags: () => void
@@ -66,68 +66,53 @@ function NameChoices({
 }
 
 export function QuizPanel({ countries, round, onRandom, onName, onFlags, onResult }: QuizPanelProps) {
-  const nameDone = round?.stage === 'map' || round?.stage === 'done'
+  const nameDone = round.stage !== 'name'
 
   return (
-    <section className={round ? 'panel quiz-panel' : 'panel quiz-panel is-idle'} aria-labelledby="quiz-title">
+    <section className="panel quiz-panel" aria-labelledby="quiz-title">
       <header className="panel-header">
         <h2 id="quiz-title" tabIndex={-1}><Flag size={18} aria-hidden="true" />クイズ</h2>
+        <button className="text-button change-flag" type="button" onClick={onFlags}>別の国旗を選ぶ</button>
       </header>
       <ol className="quiz-steps" aria-label="クイズの進み具合">
         <li className={nameDone ? 'step-complete' : 'step-active'} aria-current={!nameDone ? 'step' : undefined}>
           <span>{nameDone ? <Check size={13} strokeWidth={3} aria-hidden="true" /> : '1'}</span>
           国名を当てる
         </li>
-        <li className={round?.stage === 'map' ? 'step-active' : round?.stage === 'done' ? 'step-complete' : ''} aria-current={round?.stage === 'map' ? 'step' : undefined}>
-          <span>{round?.stage === 'done' ? <Check size={13} strokeWidth={3} aria-hidden="true" /> : '2'}</span>
+        <li className={round.stage === 'map' ? 'step-active' : round.stage === 'done' ? 'step-complete' : ''} aria-current={round.stage === 'map' ? 'step' : undefined}>
+          <span>{round.stage === 'done' ? <Check size={13} strokeWidth={3} aria-hidden="true" /> : '2'}</span>
           場所を当てる
         </li>
       </ol>
-      {!round ? (
-        <div className="quiz-idle">
-          <span className="idle-flag"><Flag size={26} strokeWidth={1.6} aria-hidden="true" /></span>
-          <h3>国旗を選ぶ</h3>
-          <p>下の一覧から好きな国旗を選ぶか、<br />ランダムに出題できます。</p>
-          <button type="button" className="button button-primary" onClick={onRandom} disabled={countries.length === 0}>
-            <Shuffle size={17} aria-hidden="true" /> ランダムに出題
-          </button>
-        </div>
-      ) : (
-        <div className="quiz-round">
+      <div className="quiz-round">
+        <div className="round-prompt">
           <div className="round-flag">
             <img src={atlasUrl(round.country.flag)} alt="" />
           </div>
-          {round.stage === 'name' && (
-            <>
-              <h3>どこの国の国旗？</h3>
-              <NameChoices key={round.country.code} countries={countries} wrongName={round.wrongName} onName={onName} />
-              <div className="name-feedback" role="status">
-                {round.wrongName && <><CircleX size={15} aria-hidden="true" /> 不正解。もう一度選んでください。</>}
-              </div>
-            </>
-          )}
-          {round.stage === 'map' && (
-            <>
-              <p className="answer-status success" role="status"><CircleCheck size={16} aria-hidden="true" /> 国名は正解！</p>
+          {round.stage === 'name' ? <h3>どこの国の国旗？</h3> : (
+            <div>
+              <p className="answer-status" role="status">
+                <CircleCheck size={16} aria-hidden="true" /> {round.stage === 'map' ? '国名は正解！' : '正解！'}
+              </p>
               <h3>{round.country.name}</h3>
-              <p className="quiz-help"><MapPin size={16} aria-hidden="true" /> 世界地図で場所を選んでください。</p>
-            </>
+            </div>
           )}
-          {round.stage === 'done' && (
-            <>
-              <p className="answer-status success" role="status"><CircleCheck size={16} aria-hidden="true" /> 正解！</p>
-              <h3>{round.country.name}</h3>
-              <div className="quiz-actions">
-                <button className="button button-secondary" type="button" onClick={onResult}>解説を見る</button>
-                <button className="button button-primary" type="button" onClick={onRandom}>次の問題</button>
-              </div>
-            </>
-          )}
-          <button className="text-button change-flag" type="button" onClick={onFlags}>
-            別の国旗を選ぶ <ArrowDown size={15} aria-hidden="true" />
-          </button>
         </div>
-      )}
+        {round.stage === 'name' && (
+          <>
+            <NameChoices key={round.country.code} countries={countries} wrongName={round.wrongName} onName={onName} />
+            <div className="name-feedback" role="status">
+              {round.wrongName && <><CircleX size={15} aria-hidden="true" /> 不正解。もう一度選んでください。</>}
+            </div>
+          </>
+        )}
+        {round.stage === 'done' && (
+          <div className="quiz-actions">
+            <button className="button button-secondary" type="button" onClick={onResult}>解説を見る</button>
+            <button className="button button-primary" type="button" onClick={onRandom}>次の問題</button>
+          </div>
+        )}
+      </div>
     </section>
   )
 }

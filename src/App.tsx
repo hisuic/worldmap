@@ -1,9 +1,10 @@
 import { CircleX, Globe, Map, RotateCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { atlasUrl, loadAtlas, type Atlas, type Country } from './atlas'
+import { loadAtlas, type Atlas, type Country } from './atlas'
 import { FlagGallery } from './components/FlagGallery'
 import { QuizPanel, type Round } from './components/QuizPanel'
 import { ResultDialog } from './components/ResultDialog'
+import { ThemeToggle } from './components/ThemeToggle'
 import { WorldMap } from './components/WorldMap'
 
 const storageKey = 'worldmap.mastered'
@@ -115,69 +116,68 @@ export default function App() {
   return (
     <>
       <header className="site-header">
-        <div className="page-width site-header-inner">
+        <h1>
           <a className="brand" href={import.meta.env.BASE_URL} aria-label="世界地図帳 ホーム">
-            <span className="brand-icon"><Map size={23} strokeWidth={1.8} aria-hidden="true" /></span>
-            <span>世界地図帳</span>
+            <span className="brand-icon"><Map size={18} strokeWidth={1.8} aria-hidden="true" /></span>
+            世界地図帳
           </a>
+        </h1>
+        <div className="header-tools">
           {atlas && (
             <div className="progress-summary">
-              <span>正解した国 <strong>{completedCount}</strong><span className="progress-total"> / {countries.length}</span></span>
+              <span>正解 <strong>{completedCount}</strong> / {countries.length}</span>
               <progress max={countries.length} value={completedCount} aria-label="正解した国の割合" />
             </div>
           )}
+          <ThemeToggle />
         </div>
       </header>
 
-      <main className="page-width">
-        <div className="page-intro">
-          <h1>国旗と世界地図</h1>
-          <p>国旗を選び、国名と世界地図上の場所を当てましょう。</p>
-        </div>
-        <div className="workspace">
-          <section className="panel map-panel" aria-labelledby="map-title">
-            <header className="panel-header">
-              <h2 id="map-title" tabIndex={-1}><Globe size={19} aria-hidden="true" />世界地図</h2>
-              <div className="map-feedback" role="status">
-                {round?.stage === 'map' && (
-                  round.wrongCode
-                    ? <span className="error"><CircleX size={15} aria-hidden="true" /> 不正解。もう一度選んでください。</span>
-                    : <span className="map-instruction">地図から場所を選んでください。</span>
-                )}
-              </div>
-            </header>
-            <div className="map-stage">
-              {atlas ? (
-                <WorldMap
-                  geography={atlas.geography}
-                  countries={countries}
-                  interactive={round?.stage === 'map'}
-                  onSelectCountry={selectLocation}
-                  incorrectCountryId={round?.stage === 'map' ? round.wrongCode : undefined}
-                  correctCountryId={round?.stage === 'done' ? round.country.code : undefined}
-                />
-              ) : (
-                <div className="atlas-loading" role="status">
-                  {loadFailed ? (
-                    <>
-                      <p>地図データを読み込めませんでした。</p>
-                      <button
-                        className="button button-secondary"
-                        type="button"
-                        onClick={() => {
-                          setLoadFailed(false)
-                          setAttempt((previous) => previous + 1)
-                        }}
-                      >
-                        <RotateCw size={16} aria-hidden="true" /> 再読み込み
-                      </button>
-                    </>
-                  ) : <p>地図を読み込み中…</p>}
-                </div>
+      <main className={atlas ? 'workspace' : 'workspace is-loading'}>
+        <section className="panel map-panel" aria-labelledby="map-title">
+          <header className="panel-header">
+            <h2 id="map-title" tabIndex={-1}><Globe size={19} aria-hidden="true" />世界地図</h2>
+            <div className="map-feedback" role="status">
+              {round?.stage === 'map' && (
+                round.wrongCode
+                  ? <span className="error"><CircleX size={15} aria-hidden="true" /> 不正解。もう一度選んでください。</span>
+                  : <span className="map-instruction">地図から場所を選んでください。</span>
               )}
             </div>
-          </section>
+          </header>
+          <div className="map-stage">
+            {atlas ? (
+              <WorldMap
+                geography={atlas.geography}
+                countries={countries}
+                interactive={round?.stage === 'map'}
+                onSelectCountry={selectLocation}
+                incorrectCountryId={round?.stage === 'map' ? round.wrongCode : undefined}
+                correctCountryId={round?.stage === 'done' ? round.country.code : undefined}
+              />
+            ) : (
+              <div className="atlas-loading" role="status">
+                {loadFailed ? (
+                  <>
+                    <p>地図データを読み込めませんでした。</p>
+                    <button
+                      className="button button-secondary"
+                      type="button"
+                      onClick={() => {
+                        setLoadFailed(false)
+                        setAttempt((previous) => previous + 1)
+                      }}
+                    >
+                      <RotateCw size={16} aria-hidden="true" /> 再読み込み
+                    </button>
+                  </>
+                ) : <p>地図を読み込み中…</p>}
+              </div>
+            )}
+          </div>
+        </section>
 
+        {round && (
           <QuizPanel
             countries={countries}
             round={round}
@@ -186,7 +186,7 @@ export default function App() {
             onFlags={showFlags}
             onResult={() => setResultOpen(true)}
           />
-        </div>
+        )}
 
         {atlas && (
           <FlagGallery
@@ -198,10 +198,6 @@ export default function App() {
           />
         )}
       </main>
-
-      <footer className="page-width site-footer">
-        <a href={atlasUrl('atlas/credits.txt')}>データの出典とライセンス</a>
-      </footer>
 
       {atlas && resultOpen && round?.stage === 'done' && (
         <ResultDialog country={round.country} geography={atlas.geography} onClose={closeResult} onNext={selectRandom} />

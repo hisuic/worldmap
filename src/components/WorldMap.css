@@ -31,7 +31,7 @@
 
 .world-map__grid {
   fill: none;
-  stroke: #718e9b;
+  stroke: var(--map-grid);
   stroke-opacity: 0.16;
   stroke-width: 0.7;
   vector-effect: non-scaling-stroke;
@@ -39,15 +39,15 @@
 }
 
 .world-map__land {
-  fill: var(--map-land, #95aab2);
-  stroke: var(--map-boundary, #f7f8f6);
+  fill: var(--map-land);
+  stroke: var(--map-boundary);
   stroke-width: 0.85;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 
 .world-map__land--background {
-  fill: var(--map-land-neutral, #b0bec2);
+  fill: var(--map-land-neutral);
 }
 
 .world-map__target {
@@ -60,23 +60,23 @@
 
 .world-map__target.is-selectable:hover .world-map__land,
 .world-map__target:focus-visible .world-map__land {
-  fill: #668895;
+  fill: var(--map-hover);
 }
 
 .world-map__target:focus-visible .world-map__land {
-  stroke: #36515d;
+  stroke: var(--ink);
   stroke-width: 2;
 }
 
 .world-map__marker {
-  fill: #657f8a;
-  stroke: var(--map-boundary, #f7f8f6);
+  fill: var(--map-marker);
+  stroke: var(--map-boundary);
   stroke-width: 0.75;
   vector-effect: non-scaling-stroke;
 }
 
 .world-map__target:focus-visible .world-map__marker {
-  stroke: #294550;
+  stroke: var(--ink);
   stroke-width: 2;
 }
 
@@ -86,26 +86,27 @@
 }
 
 .world-map__target.is-incorrect :is(.world-map__land, .world-map__marker) {
-  fill: #bc766d;
-  stroke: #fff7f2;
+  fill: var(--map-incorrect);
+  stroke: var(--map-incorrect-border);
+  stroke-width: 1.1;
+  stroke-dasharray: 2 1;
 }
 
 .world-map__target.is-correct :is(.world-map__land, .world-map__marker) {
-  fill: #d99a46;
-  stroke: #fffaf2;
+  fill: var(--map-correct);
+  stroke: var(--map-boundary);
+  stroke-width: 1.4;
 }
 
 .world-map__controls {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
+  right: 10px;
+  bottom: 10px;
   display: flex;
   align-items: stretch;
   gap: 1px;
-  border: 1px solid #c9d2d3;
-  border-radius: 8px;
-  background: #d9e1e2;
-  box-shadow: 0 2px 6px #253b4410;
+  border: 1px solid var(--line-strong);
+  background: var(--line-strong);
 }
 
 .world-map__controls button {
@@ -115,20 +116,26 @@
   padding: 0;
   place-items: center;
   border: 0;
-  background: #fafbf8;
-  color: #3d5965;
+  background: var(--surface);
+  color: var(--ink);
   cursor: pointer;
 }
 
-.world-map__controls button:first-child { border-radius: 7px 0 0 7px; }
-.world-map__controls button:last-child { border-radius: 0 7px 7px 0; }
-.world-map__controls button:not(:disabled):hover { background: #e6eff0; }
-.world-map__controls button:disabled { color: #9aa9ab; cursor: default; }
+.world-map__controls button:not(:disabled):hover {
+  background: var(--surface-hover);
+}
+
+.world-map__controls button:disabled {
+  background: var(--surface-alt);
+  color: var(--line-strong);
+  cursor: default;
+  opacity: 1;
+}
 
 .world-map__controls button:focus-visible {
   z-index: 1;
-  outline: 2px solid #476d7c;
-  outline-offset: 1px;
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
 }
 
 .country-map {
@@ -137,8 +144,7 @@
   height: 100%;
   min-height: clamp(176px, 39vw, 234px);
   overflow: hidden;
-  border-radius: 10px;
-  background: var(--map-water, #eaf0f2);
+  background: var(--map-water);
 }
 
 .country-map svg {
@@ -147,31 +153,32 @@
 }
 
 .country-map__land {
-  fill: #a6b9bc;
-  stroke: #f6f9f8;
+  fill: var(--map-detail-land);
+  stroke: var(--map-boundary);
   stroke-width: 1;
   stroke-linejoin: round;
 }
 
 .country-map circle {
-  fill: #485f69;
-  stroke: #f7faf8;
+  fill: var(--muted);
+  stroke: var(--map-water);
   stroke-width: 1.1;
 }
 
 .country-map__capital circle {
-  fill: #b07630;
+  fill: var(--map-water);
+  stroke: var(--ink);
   stroke-width: 1.5;
 }
 
 .country-map line {
-  stroke: #506a75;
+  stroke: var(--muted);
   stroke-width: 0.8;
 }
 
 .country-map text {
-  fill: #223c49;
-  stroke: #f7faf8;
+  fill: var(--ink);
+  stroke: var(--map-water);
   stroke-width: 2.5;
   stroke-linejoin: round;
   paint-order: stroke;
@@ -182,7 +189,7 @@
 .country-map__capital text { font-weight: 750; }
 
 .country-map .country-map__area {
-  fill: #526a75;
+  fill: var(--muted);
   stroke: none;
   font-size: 10px;
 }

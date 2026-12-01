@@ -3,10 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f7f7f2" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="description" content="国旗を選び、国名と世界地図上の場所を当てるクイズ。首都や主要都市、現地のあいさつも学べます。" />
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
     <title>世界地図帳 | 国旗と世界地図のクイズ</title>
+    <script>
+      (() => {
+        let theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        try {
+          const saved = localStorage.getItem('worldmap.theme')
+          if (saved === 'light' || saved === 'dark') theme = saved
+        } catch {}
+        document.documentElement.dataset.theme = theme
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>
