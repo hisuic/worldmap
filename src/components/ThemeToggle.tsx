@@ -20,7 +20,7 @@ export function ThemeToggle() {
   const [preference, setPreference] = useState(readTheme)
   const [systemDark, setSystemDark] = useState(() => matchMedia(darkPreference).matches)
   const theme = preference ?? (systemDark ? 'dark' : 'light')
-  const label = theme === 'dark' ? 'ライトテーマに切り替える' : 'ダークテーマに切り替える'
+  const label = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
 
   useEffect(() => {
     const media = matchMedia(darkPreference)

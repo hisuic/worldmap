@@ -2,20 +2,26 @@ import type { FeatureCollection, MultiPolygon, Polygon } from 'geojson'
 
 export type City = {
   name: string
+  nameEn: string
+  nameLocal?: string
   coordinates: [longitude: number, latitude: number]
 }
 
 export type Country = {
   code: string
   name: string
+  nameEn: string
   region: string
   flag: string
   language: string
+  languageEn: string
   languageTag: string
   greeting: string
   capital: City
   capitalLabel?: string
+  capitalLabelEn?: string
   capitalNote?: string
+  capitalNoteEn?: string
   cities: City[]
 }
 

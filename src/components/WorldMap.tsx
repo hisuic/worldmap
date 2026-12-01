@@ -56,6 +56,7 @@ const smallCountryArea = 8
 const overviewMarkerArea = 2.5
 const markerHitRadius = 8
 const worldGrid = geoGraticule().step([30, 30])()
+const englishList = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' })
 
 // Use a regional detail view where distant islands would make the city map too small.
 const cityRegionDegrees: Record<string, number> = { fj: 4.5, fr: 15, nl: 6, nz: 18 }
@@ -158,7 +159,7 @@ function projectWorld(geography: AtlasGeography, countries: readonly Country[], 
     const anchor = project(projection, country.capital.coordinates) ?? path.centroid(feature)
     targetsByCode.set(country.code, {
       code: country.code,
-      name: country.name,
+      name: country.nameEn,
       paths: [shape],
       area,
       anchor,
@@ -427,9 +428,9 @@ export function WorldMap({
             if (event.target === event.currentTarget) endGesture(event)
           }}
         >
-          <title id={titleId}>世界地図</title>
+          <title id={titleId}>World map</title>
           {interactive && (
-            <desc id={instructionId}>矢印キーで国を切り替え、Enterキーで選択できます。</desc>
+            <desc id={instructionId}>Use the arrow keys to move between countries. Press Enter to select.</desc>
           )}
           <g transform={`translate(${camera.x} ${camera.y}) scale(${camera.scale})`}>
             <path className="world-map__grid" d={map.grid} aria-hidden="true" />
@@ -476,11 +477,11 @@ export function WorldMap({
           </g>
         </svg>
       )}
-      <div className="world-map__controls" role="group" aria-label="地図の表示操作">
+      <div className="world-map__controls" role="group" aria-label="Map controls">
         <button
           type="button"
-          aria-label="地図を拡大"
-          title="拡大"
+          aria-label="Zoom in"
+          title="Zoom in"
           disabled={!map || zoomIn === undefined}
           onClick={() => zoomIn !== undefined && zoomTo(zoomIn)}
         >
@@ -488,8 +489,8 @@ export function WorldMap({
         </button>
         <button
           type="button"
-          aria-label="地図を縮小"
-          title="縮小"
+          aria-label="Zoom out"
+          title="Zoom out"
           disabled={!isZoomed}
           onClick={() => zoomTo(zoomOut)}
         >
@@ -497,8 +498,8 @@ export function WorldMap({
         </button>
         <button
           type="button"
-          aria-label="世界地図全体を表示"
-          title="全体を表示"
+          aria-label="Reset map view"
+          title="Reset map view"
           disabled={!isZoomed}
           onClick={() => updateViewport(initialViewport)}
         >
@@ -597,7 +598,7 @@ function projectCountry(geography: AtlasGeography, country: Country, size: Size)
 
   for (const [index, city] of cities.entries()) {
     const point = project(projection, city.coordinates)
-    if (point) points.push({ name: city.name, point, capital: index === 0 })
+    if (point) points.push({ name: city.nameEn, point, capital: index === 0 })
   }
 
   return {
@@ -612,6 +613,8 @@ export function CountryMap({ country, geography }: { country: Country; geography
   const titleId = useId()
   const descriptionId = useId()
   const map = useMemo(() => projectCountry(geography, country, size), [geography, country, size])
+  const capitalRole = (country.capitalLabelEn ?? 'Capital').toLowerCase()
+  const cityNames = englishList.format(country.cities.map(({ nameEn }) => nameEn))
 
   return (
     <div ref={container} className="country-map">
@@ -622,11 +625,11 @@ export function CountryMap({ country, geography }: { country: Country; geography
           aria-labelledby={titleId}
           aria-describedby={descriptionId}
         >
-          <title id={titleId}>{country.name}の地図</title>
+          <title id={titleId}>{country.nameEn} map</title>
           <desc id={descriptionId}>
-            {map.regional && '主要都市周辺を表示。'}
-            {country.capitalLabel ?? '首都'}は{country.capital.name}。
-            {country.cities.length > 0 && `主要都市は${country.cities.map(({ name }) => name).join('、')}。`}
+            {map.regional && 'Showing the region around the featured cities. '}
+            {`${country.capital.nameEn} is the ${capitalRole}.`}
+            {cityNames && ` Other cities on the map include ${cityNames}.`}
           </desc>
           <path className="country-map__land" d={map.shape} />
           {map.cities.map(({ name, point: [x, y], capital, label, leader }) => (
@@ -642,7 +645,7 @@ export function CountryMap({ country, geography }: { country: Country; geography
             </g>
           ))}
           {map.regional && (
-            <text className="country-map__area" x={10} y={size.height - 9}>主要都市周辺</text>
+            <text className="country-map__area" x={10} y={size.height - 9}>Featured city area</text>
           )}
         </svg>
       )}

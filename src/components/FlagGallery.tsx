@@ -2,7 +2,15 @@ import { Check, Shuffle } from 'lucide-react'
 import { useState } from 'react'
 import { atlasUrl, type Country } from '../atlas'
 
-const regions = ['すべて', 'アジア', 'ヨーロッパ', 'アフリカ', '北アメリカ', '南アメリカ', 'オセアニア']
+const regions = [
+  { key: 'all', label: 'All' },
+  { key: 'アジア', label: 'Asia' },
+  { key: 'ヨーロッパ', label: 'Europe' },
+  { key: 'アフリカ', label: 'Africa' },
+  { key: '北アメリカ', label: 'North America' },
+  { key: '南アメリカ', label: 'South America' },
+  { key: 'オセアニア', label: 'Oceania' },
+]
 
 type FlagGalleryProps = {
   countries: Country[]
@@ -13,24 +21,24 @@ type FlagGalleryProps = {
 }
 
 export function FlagGallery({ countries, mastered, selectedCode, onSelect, onRandom }: FlagGalleryProps) {
-  const [region, setRegion] = useState(regions[0])
-  const visible = countries.filter((country) => region === regions[0] || country.region === region)
+  const [region, setRegion] = useState('all')
+  const visible = countries.filter((country) => region === 'all' || country.region === region)
 
   return (
     <section className="gallery" id="flag-gallery" aria-labelledby="flags-title">
       <div className="gallery-heading">
-        <h2 id="flags-title" tabIndex={-1}>国旗一覧</h2>
-        <span className="flag-count">{visible.length}か国</span>
+        <h2 id="flags-title" tabIndex={-1}>Flags</h2>
+        <span className="flag-count">{visible.length} countries</span>
         {!selectedCode && (
           <button className="button button-primary gallery-random" type="button" onClick={onRandom}>
-            <Shuffle size={15} aria-hidden="true" /> ランダムに出題
+            <Shuffle size={15} aria-hidden="true" /> Random flag
           </button>
         )}
       </div>
-      <div className="region-filters" role="group" aria-label="地域で絞り込む">
+      <div className="region-filters" role="group" aria-label="Filter by region">
         {regions.map((filter) => (
-          <button key={filter} type="button" aria-pressed={region === filter} onClick={() => setRegion(filter)}>
-            {filter}
+          <button key={filter.key} type="button" aria-pressed={region === filter.key} onClick={() => setRegion(filter.key)}>
+            {filter.label}
           </button>
         ))}
       </div>
@@ -43,7 +51,7 @@ export function FlagGallery({ countries, mastered, selectedCode, onSelect, onRan
                 <button
                   type="button"
                   className="flag-tile"
-                  aria-label={`国旗 ${index + 1}${completed ? '（正解済み）' : ''}`}
+                  aria-label={`Flag ${index + 1}${completed ? ' (solved)' : ''}`}
                   aria-pressed={country.code === selectedCode}
                   onClick={() => onSelect(country)}
                 >
@@ -55,7 +63,7 @@ export function FlagGallery({ countries, mastered, selectedCode, onSelect, onRan
           })}
         </ul>
         <footer className="site-footer">
-          <a href={atlasUrl('atlas/credits.txt')}>データの出典とライセンス</a>
+          <a href={atlasUrl('atlas/credits.txt')}>Data sources and licenses</a>
         </footer>
       </div>
     </section>

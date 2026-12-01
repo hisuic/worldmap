@@ -1,4 +1,4 @@
-import { CircleX, Globe, Map, RotateCw } from 'lucide-react'
+import { CircleX, Map, RotateCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { loadAtlas, type Atlas, type Country } from './atlas'
 import { FlagGallery } from './components/FlagGallery'
@@ -20,12 +20,12 @@ function readMastered(): Set<string> {
   return new Set()
 }
 
-function focusHeading(id: string, scroll = false) {
+function focusElement(id: string, scroll = false) {
   requestAnimationFrame(() => {
-    const heading = document.getElementById(id)
-    heading?.focus({ preventScroll: true })
+    const element = document.getElementById(id)
+    element?.focus({ preventScroll: true })
     if (scroll || window.matchMedia('(max-width: 800px)').matches) {
-      heading?.scrollIntoView({ block: 'start' })
+      element?.scrollIntoView({ block: 'start' })
     }
   })
 }
@@ -43,8 +43,8 @@ export default function App() {
     loadAtlas(controller.signal).then(
       (data) => {
         if (!controller.signal.aborted) {
-          const collator = new Intl.Collator('ja')
-          data.countries.sort((first, second) => collator.compare(first.name, second.name))
+          const collator = new Intl.Collator('en')
+          data.countries.sort((first, second) => collator.compare(first.nameEn, second.nameEn))
           setAtlas(data)
         }
       },
@@ -69,7 +69,7 @@ export default function App() {
   function selectFlag(country: Country) {
     setResultOpen(false)
     setRound({ stage: 'name', country })
-    focusHeading('quiz-title')
+    focusElement('quiz-title')
   }
 
   function selectRandom() {
@@ -85,7 +85,7 @@ export default function App() {
 
     if (round.country.code === country.code) {
       setRound({ stage: 'map', country: round.country })
-      focusHeading('map-title')
+      focusElement('map-panel')
     } else {
       setRound({ ...round, wrongName: country.code })
     }
@@ -105,28 +105,28 @@ export default function App() {
 
   function showFlags() {
     setRound(null)
-    focusHeading('flags-title', true)
+    focusElement('flags-title', true)
   }
 
   function closeResult() {
     setResultOpen(false)
-    focusHeading('quiz-title')
+    focusElement('quiz-title')
   }
 
   return (
     <>
       <header className="site-header">
         <h1>
-          <a className="brand" href={import.meta.env.BASE_URL} aria-label="世界地図帳 ホーム">
+          <a className="brand" href={import.meta.env.BASE_URL}>
             <span className="brand-icon"><Map size={18} strokeWidth={1.8} aria-hidden="true" /></span>
-            世界地図帳
+            World Atlas
           </a>
         </h1>
         <div className="header-tools">
           {atlas && (
             <div className="progress-summary">
-              <span>正解 <strong>{completedCount}</strong> / {countries.length}</span>
-              <progress max={countries.length} value={completedCount} aria-label="正解した国の割合" />
+              <span><span className="progress-label">Solved </span><strong>{completedCount}</strong> / {countries.length}</span>
+              <progress max={countries.length} value={completedCount} aria-label="Countries solved" />
             </div>
           )}
           <ThemeToggle />
@@ -134,17 +134,7 @@ export default function App() {
       </header>
 
       <main className={atlas ? 'workspace' : 'workspace is-loading'}>
-        <section className="panel map-panel" aria-labelledby="map-title">
-          <header className="panel-header">
-            <h2 id="map-title" tabIndex={-1}><Globe size={19} aria-hidden="true" />世界地図</h2>
-            <div className="map-feedback" role="status">
-              {round?.stage === 'map' && (
-                round.wrongCode
-                  ? <span className="error"><CircleX size={15} aria-hidden="true" /> 不正解。もう一度選んでください。</span>
-                  : <span className="map-instruction">地図から場所を選んでください。</span>
-              )}
-            </div>
-          </header>
+        <section className="panel map-panel" id="map-panel" tabIndex={-1} aria-label="World map">
           <div className="map-stage">
             {atlas ? (
               <WorldMap
@@ -159,7 +149,7 @@ export default function App() {
               <div className="atlas-loading" role="status">
                 {loadFailed ? (
                   <>
-                    <p>地図データを読み込めませんでした。</p>
+                    <p>Could not load the atlas.</p>
                     <button
                       className="button button-secondary"
                       type="button"
@@ -168,12 +158,19 @@ export default function App() {
                         setAttempt((previous) => previous + 1)
                       }}
                     >
-                      <RotateCw size={16} aria-hidden="true" /> 再読み込み
+                      <RotateCw size={16} aria-hidden="true" /> Try again
                     </button>
                   </>
-                ) : <p>地図を読み込み中…</p>}
+                ) : <p>Loading map…</p>}
               </div>
             )}
+            <div className="map-feedback" role="status">
+              {round?.stage === 'map' && (
+                round.wrongCode
+                  ? <span className="error"><CircleX size={15} aria-hidden="true" /> Incorrect. Keep looking for {round.country.nameEn}.</span>
+                  : <span>Find {round.country.nameEn} on the map.</span>
+              )}
+            </div>
           </div>
         </section>
 

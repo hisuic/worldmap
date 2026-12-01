@@ -258,10 +258,6 @@ ol {
   padding: 4px 12px;
 }
 
-.map-panel .panel-header {
-  border-bottom: 1px solid var(--line);
-}
-
 .panel-header h2,
 .gallery-heading h2 {
   display: flex;
@@ -280,6 +276,7 @@ ol {
 }
 
 .map-stage {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -294,7 +291,18 @@ ol {
 }
 
 .map-feedback {
-  text-align: right;
+  position: absolute;
+  inset: 8px auto auto 8px;
+  z-index: 1;
+  max-width: calc(100% - 16px);
+  pointer-events: none;
+}
+
+.map-feedback > span {
+  display: flex;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
 }
 
 .error,
@@ -308,10 +316,6 @@ ol {
 .error svg,
 .name-feedback svg {
   flex-shrink: 0;
-}
-
-.map-instruction {
-  color: var(--muted);
 }
 
 .atlas-loading {
@@ -774,6 +778,11 @@ html:has(.result-dialog[open]) {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.city-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .city-dot {
