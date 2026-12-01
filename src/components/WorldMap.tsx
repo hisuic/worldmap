@@ -8,6 +8,7 @@ import {
   type GeoProjection,
 } from 'd3-geo'
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -44,14 +45,12 @@ type MapTarget = {
   anchor: Point
 }
 
-type PanGesture = {
-  id: number
-  origin: Point
-  viewport: Viewport
-  moved: boolean
-}
+type PinchGesture = { kind: 'pinch'; center: Point; distance: number }
+type Gesture = PinchGesture | { kind: 'pan'; origin: Point; viewport: Viewport; moved: boolean }
 
 const zoomLevels = [1, 1.8, 3.2, 5.6, 10, 16]
+const maxZoom = zoomLevels[zoomLevels.length - 1]
+const zoomEpsilon = 0.00001
 const initialViewport = { scale: 1, x: 0, y: 0 }
 const smallCountryArea = 8
 const overviewMarkerArea = 2.5
@@ -95,6 +94,32 @@ function constrain(viewport: Viewport, { width, height }: Size): Viewport {
     scale: viewport.scale,
     x: Math.min(0, Math.max(width * (1 - viewport.scale), viewport.x)),
     y: Math.min(0, Math.max(height * (1 - viewport.scale), viewport.y)),
+  }
+}
+
+function constrainScale(scale: number) {
+  return scale <= 1 + zoomEpsilon ? 1 : Math.min(maxZoom, scale)
+}
+
+function scaleAround(viewport: Viewport, from: Point, to: Point, scale: number): Viewport {
+  const ratio = scale / viewport.scale
+  return {
+    scale,
+    x: to[0] - (from[0] - viewport.x) * ratio,
+    y: to[1] - (from[1] - viewport.y) * ratio,
+  }
+}
+
+function pointerPoint(event: PointerEvent<SVGSVGElement>): Point {
+  const { left, top } = event.currentTarget.getBoundingClientRect()
+  return [event.clientX - left, event.clientY - top]
+}
+
+function pinchBetween(first: Point, second: Point): PinchGesture {
+  return {
+    kind: 'pinch',
+    center: [(first[0] + second[0]) / 2, (first[1] + second[1]) / 2],
+    distance: Math.max(1, Math.hypot(first[0] - second[0], first[1] - second[1])),
   }
 }
 
@@ -203,9 +228,12 @@ export function WorldMap({
 }: WorldMapProps) {
   const { container, size } = useMapSize()
   const [viewport, setViewport] = useState(initialViewport)
+  const drawing = useRef<SVGSVGElement>(null)
+  const latestViewport = useRef(initialViewport)
   const [focusedCode, setFocusedCode] = useState<string>()
   const [panning, setPanning] = useState(false)
-  const gesture = useRef<PanGesture | null>(null)
+  const contacts = useRef(new Map<number, Point>())
+  const gesture = useRef<Gesture | null>(null)
   const suppressClick = useRef(false)
   const targetElements = useRef(new Map<string, SVGGElement>())
   const titleId = useId()
@@ -214,57 +242,108 @@ export function WorldMap({
   const map = useMemo(() => projectWorld(geography, countries, size), [geography, countries, size])
   const camera = constrain(viewport, size)
   const isZoomed = camera.scale > 1
-  const zoomLevel = zoomLevels.indexOf(camera.scale)
+  const zoomIn = zoomLevels.find((level) => level > camera.scale + zoomEpsilon)
+  const zoomOut = zoomLevels.filter((level) => level < camera.scale - zoomEpsilon).at(-1) ?? 1
   const defaultTarget = map?.targets.find(({ code }) => code === 'eg') ?? map?.targets[0]
 
-  function zoomTo(level: number) {
-    const scale = zoomLevels[level]
-    if (!scale) return
+  const updateViewport = useCallback((next: Viewport) => {
+    const bounded = constrain(next, size)
+    latestViewport.current = bounded
+    setViewport(bounded)
+  }, [size])
 
-    const ratio = scale / camera.scale
-    setViewport(constrain({
-      scale,
-      x: size.width / 2 - (size.width / 2 - camera.x) * ratio,
-      y: size.height / 2 - (size.height / 2 - camera.y) * ratio,
-    }, size))
-  }
+  useEffect(() => {
+    const element = drawing.current
+    if (!map || !element) return
 
-  function startPan(event: PointerEvent<SVGSVGElement>) {
-    if (event.button !== 0 || !event.isPrimary) return
-    suppressClick.current = false
-    if (!isZoomed) return
+    const zoomFromTrackpad = (event: WheelEvent) => {
+      if (!event.ctrlKey || !event.cancelable || event.deltaY === 0) return
 
-    gesture.current = {
-      id: event.pointerId,
-      origin: [event.clientX, event.clientY],
-      viewport: camera,
-      moved: false,
+      event.preventDefault()
+      const { left, top } = element.getBoundingClientRect()
+      const anchor: Point = [event.clientX - left, event.clientY - top]
+      const deltaMode = event.deltaMode
+      const unit = deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : deltaMode === WheelEvent.DOM_DELTA_PAGE ? size.height : 1
+      const previous = constrain(latestViewport.current, size)
+      const scale = constrainScale(previous.scale * Math.exp(-event.deltaY * unit * 0.01))
+      updateViewport(scaleAround(previous, anchor, anchor, scale))
     }
+
+    element.addEventListener('wheel', zoomFromTrackpad, { passive: false })
+    return () => element.removeEventListener('wheel', zoomFromTrackpad)
+  }, [map, size, updateViewport])
+
+  function zoomTo(scale: number) {
+    const center: Point = [size.width / 2, size.height / 2]
+    updateViewport(scaleAround(camera, center, center, scale))
   }
 
-  function movePan(event: PointerEvent<SVGSVGElement>) {
-    const drag = gesture.current
-    if (!drag || event.pointerId !== drag.id) return
+  function startGesture(event: PointerEvent<SVGSVGElement>) {
+    const points = contacts.current
+    if (event.button !== 0 || points.size >= 2 || (points.size && event.pointerType !== 'touch')) return
 
-    const deltaX = event.clientX - drag.origin[0]
-    const deltaY = event.clientY - drag.origin[1]
-    if (!drag.moved) {
+    const position = pointerPoint(event)
+    points.set(event.pointerId, position)
+    if (points.size === 1) {
+      suppressClick.current = false
+      gesture.current = { kind: 'pan', origin: position, viewport: constrain(latestViewport.current, size), moved: false }
+      return
+    }
+
+    const [first, second] = points.values()
+    gesture.current = pinchBetween(first, second)
+    suppressClick.current = true
+    for (const id of points.keys()) event.currentTarget.setPointerCapture(id)
+    setPanning(true)
+  }
+
+  function moveGesture(event: PointerEvent<SVGSVGElement>) {
+    const points = contacts.current
+    const active = gesture.current
+    if (!active || !points.has(event.pointerId)) return
+
+    const position = pointerPoint(event)
+    points.set(event.pointerId, position)
+    if (active.kind === 'pinch') {
+      const [first, second] = points.values()
+      const next = pinchBetween(first, second)
+      const previous = constrain(latestViewport.current, size)
+      const scale = constrainScale(previous.scale * next.distance / active.distance)
+      updateViewport(scaleAround(previous, active.center, next.center, scale))
+      gesture.current = next
+      return
+    }
+
+    const deltaX = position[0] - active.origin[0]
+    const deltaY = position[1] - active.origin[1]
+    if (!active.moved) {
       if (Math.hypot(deltaX, deltaY) < 5) return
-      drag.moved = true
+      active.moved = true
       suppressClick.current = true
       event.currentTarget.setPointerCapture(event.pointerId)
-      setPanning(true)
+      setPanning(active.viewport.scale > 1)
     }
+    if (active.viewport.scale === 1) return
 
-    setViewport(constrain({
-      scale: drag.viewport.scale,
-      x: drag.viewport.x + deltaX,
-      y: drag.viewport.y + deltaY,
-    }, size))
+    updateViewport({
+      scale: active.viewport.scale,
+      x: active.viewport.x + deltaX,
+      y: active.viewport.y + deltaY,
+    })
   }
 
-  function endPan(event: PointerEvent<SVGSVGElement>) {
-    if (gesture.current?.id !== event.pointerId) return
+  function endGesture(event: PointerEvent<SVGSVGElement>) {
+    const points = contacts.current
+    if (!points.delete(event.pointerId)) return
+
+    const [remaining] = points.values()
+    if (remaining) {
+      const previous = constrain(latestViewport.current, size)
+      gesture.current = { kind: 'pan', origin: remaining, viewport: previous, moved: true }
+      setPanning(previous.scale > 1)
+      return
+    }
+
     gesture.current = null
     setPanning(false)
   }
@@ -298,11 +377,11 @@ export function WorldMap({
       projectedX < margin || projectedX > size.width - margin ||
       projectedY < margin || projectedY > size.height - margin
     ) {
-      setViewport(constrain({
+      updateViewport({
         scale: camera.scale,
         x: size.width / 2 - x * camera.scale,
         y: size.height / 2 - y * camera.scale,
-      }, size))
+      })
     }
   }
 
@@ -330,19 +409,23 @@ export function WorldMap({
     <div className="world-map" ref={container}>
       {map && (
         <svg
+          ref={drawing}
           className={`world-map__drawing${isZoomed ? ' is-zoomed' : ''}${panning ? ' is-panning' : ''}`}
           viewBox={`0 0 ${size.width} ${size.height}`}
           role={interactive ? 'group' : 'img'}
           aria-labelledby={titleId}
           aria-describedby={interactive ? instructionId : undefined}
-          onPointerDown={startPan}
-          onPointerMove={movePan}
-          onPointerUp={endPan}
-          onPointerCancel={endPan}
+          onPointerDown={startGesture}
+          onPointerMove={moveGesture}
+          onPointerUp={endGesture}
+          onPointerCancel={endGesture}
           onPointerLeave={(event) => {
-            if (!gesture.current?.moved) endPan(event)
+            if (event.pointerType !== 'touch' && !event.currentTarget.hasPointerCapture(event.pointerId)) endGesture(event)
           }}
-          onLostPointerCapture={endPan}
+          onLostPointerCapture={(event) => {
+            // A contact may transfer implicit capture from a country to the SVG.
+            if (event.target === event.currentTarget) endGesture(event)
+          }}
         >
           <title id={titleId}>世界地図</title>
           {interactive && (
@@ -398,8 +481,8 @@ export function WorldMap({
           type="button"
           aria-label="地図を拡大"
           title="拡大"
-          disabled={!map || zoomLevel === zoomLevels.length - 1}
-          onClick={() => zoomTo(zoomLevel + 1)}
+          disabled={!map || zoomIn === undefined}
+          onClick={() => zoomIn !== undefined && zoomTo(zoomIn)}
         >
           <Plus size={16} aria-hidden="true" />
         </button>
@@ -408,7 +491,7 @@ export function WorldMap({
           aria-label="地図を縮小"
           title="縮小"
           disabled={!isZoomed}
-          onClick={() => zoomTo(zoomLevel - 1)}
+          onClick={() => zoomTo(zoomOut)}
         >
           <Minus size={16} aria-hidden="true" />
         </button>
@@ -417,7 +500,7 @@ export function WorldMap({
           aria-label="世界地図全体を表示"
           title="全体を表示"
           disabled={!isZoomed}
-          onClick={() => setViewport(initialViewport)}
+          onClick={() => updateViewport(initialViewport)}
         >
           <Maximize size={15} aria-hidden="true" />
         </button>
