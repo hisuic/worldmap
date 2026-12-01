@@ -1,6 +1,6 @@
 import { CircleX, Globe, Map, RotateCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { loadAtlas, type Atlas, type Country } from './atlas'
+import { atlasUrl, loadAtlas, type Atlas, type Country } from './atlas'
 import { FlagGallery } from './components/FlagGallery'
 import { QuizPanel, type Round } from './components/QuizPanel'
 import { ResultDialog } from './components/ResultDialog'
@@ -189,9 +189,19 @@ export default function App() {
         </div>
 
         {atlas && (
-          <FlagGallery countries={countries} mastered={mastered} selectedCode={round?.country.code} onSelect={selectFlag} />
+          <FlagGallery
+            countries={countries}
+            mastered={mastered}
+            selectedCode={round?.country.code}
+            onSelect={selectFlag}
+            onRandom={selectRandom}
+          />
         )}
       </main>
+
+      <footer className="page-width site-footer">
+        <a href={atlasUrl('atlas/credits.txt')}>データの出典とライセンス</a>
+      </footer>
 
       {atlas && resultOpen && round?.stage === 'done' && (
         <ResultDialog country={round.country} geography={atlas.geography} onClose={closeResult} onNext={selectRandom} />

@@ -69,7 +69,7 @@ export function QuizPanel({ countries, round, onRandom, onName, onFlags, onResul
   const nameDone = round?.stage === 'map' || round?.stage === 'done'
 
   return (
-    <section className="panel quiz-panel" aria-labelledby="quiz-title">
+    <section className={round ? 'panel quiz-panel' : 'panel quiz-panel is-idle'} aria-labelledby="quiz-title">
       <header className="panel-header">
         <h2 id="quiz-title" tabIndex={-1}><Flag size={18} aria-hidden="true" />クイズ</h2>
       </header>

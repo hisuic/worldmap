@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check, Shuffle } from 'lucide-react'
 import { useState } from 'react'
 import { atlasUrl, type Country } from '../atlas'
 
@@ -9,9 +9,10 @@ type FlagGalleryProps = {
   mastered: ReadonlySet<string>
   selectedCode?: string
   onSelect: (country: Country) => void
+  onRandom: () => void
 }
 
-export function FlagGallery({ countries, mastered, selectedCode, onSelect }: FlagGalleryProps) {
+export function FlagGallery({ countries, mastered, selectedCode, onSelect, onRandom }: FlagGalleryProps) {
   const [region, setRegion] = useState(regions[0])
   const visible = countries.filter((country) => region === regions[0] || country.region === region)
 
@@ -20,6 +21,11 @@ export function FlagGallery({ countries, mastered, selectedCode, onSelect }: Fla
       <div className="gallery-heading">
         <h2 id="flags-title" tabIndex={-1}>国旗一覧</h2>
         <span className="flag-count">{visible.length}か国</span>
+        {!selectedCode && (
+          <button className="button button-primary gallery-random" type="button" onClick={onRandom}>
+            <Shuffle size={15} aria-hidden="true" /> ランダムに出題
+          </button>
+        )}
       </div>
       <div className="region-filters" role="group" aria-label="地域で絞り込む">
         {regions.map((filter) => (

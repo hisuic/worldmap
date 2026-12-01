@@ -133,6 +133,7 @@ ol {
 }
 
 .progress-summary progress {
+  appearance: none;
   width: 78px;
   height: 6px;
   border: 0;
@@ -566,7 +567,7 @@ ol {
 }
 
 .gallery {
-  margin-block: 29px 48px;
+  margin-block: 29px 24px;
 }
 
 .gallery-heading {
@@ -585,6 +586,10 @@ ol {
   color: var(--muted);
   font-size: .79rem;
   font-variant-numeric: tabular-nums;
+}
+
+.gallery-heading .gallery-random {
+  display: none;
 }
 
 .region-filters {
@@ -670,6 +675,17 @@ ol {
   color: #fff;
   background: var(--success);
   box-shadow: 0 0 0 1px var(--surface);
+}
+
+.site-footer {
+  padding-block: 15px 24px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .78rem;
+}
+
+.site-footer a {
+  text-underline-offset: 3px;
 }
 
 html:has(.result-dialog[open]) {
@@ -813,6 +829,7 @@ html:has(.result-dialog[open]) {
 .result-cities li {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -820,7 +837,7 @@ html:has(.result-dialog[open]) {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--accent);
+  background: #485f69;
   flex: 0 0 7px;
 }
 
@@ -835,6 +852,13 @@ html:has(.result-dialog[open]) {
   color: #744920;
   font-size: .7rem;
   font-weight: 700;
+}
+
+.capital-note {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: .76rem;
+  line-height: 1.6;
 }
 
 .result-footer {
@@ -924,24 +948,8 @@ html:has(.result-dialog[open]) {
     margin-inline: 10px;
   }
 
-  .quiz-idle {
-    padding: 16px 13px 17px;
-  }
-
-  .idle-flag {
+  .quiz-panel.is-idle {
     display: none;
-  }
-
-  .quiz-idle p {
-    margin-top: 4px;
-  }
-
-  .quiz-idle p br {
-    display: none;
-  }
-
-  .quiz-idle .button {
-    margin-top: 12px;
   }
 
   .quiz-round {
@@ -958,6 +966,17 @@ html:has(.result-dialog[open]) {
 
   .gallery {
     margin-top: 21px;
+  }
+
+  .gallery-heading {
+    align-items: center;
+  }
+
+  .gallery-heading .gallery-random {
+    display: inline-flex;
+    margin-inline-start: auto;
+    padding-inline: 9px;
+    font-size: .75rem;
   }
 
   .region-filters {
@@ -1011,6 +1030,10 @@ html:has(.result-dialog[open]) {
 @media (max-width: 345px) {
   .progress-summary progress {
     display: none;
+  }
+
+  .gallery-heading {
+    flex-wrap: wrap;
   }
 }
 
