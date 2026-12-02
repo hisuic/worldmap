@@ -17,16 +17,6 @@ npm run dev
 
 本番用ファイルは `npm run build` で `dist/` に生成されます。
 
-## Vercel にデプロイする
-
-1. コードを GitHub リポジトリにプッシュします。
-2. Vercel ダッシュボードで **Add New → Project** を選び、そのリポジトリをインポートします。
-3. **Framework Preset** が **Vite** になっていることを確認し、**Deploy** を選びます。ビルドコマンドは `npm run build`、出力先は `dist`、ルートはリポジトリ直下です。
-
-地図データと国旗はアプリに同梱されているため、環境変数や API キーの設定は不要です。[Vercel の Vite 向けドキュメント](https://vercel.com/docs/frameworks/frontend/vite)
-
-Vercel にログイン済みの環境では、プロジェクトのルートで `npx vercel --prod` を実行して公開できます。[Vercel CLI のドキュメント](https://vercel.com/docs/cli/deploy)
-
 ## データの出典
 
 [地図・国旗・都市データの出典とライセンス](DATA_SOURCES.md)
