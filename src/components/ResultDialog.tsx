@@ -1,13 +1,17 @@
 import { Check, MapPin, MessageCircle, Shuffle, X } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { atlasUrl, type AtlasGeography, type City, type Country } from '../atlas'
+import type { NotesCloseState } from './CountryNotes'
 import { CountryMap } from './WorldMap'
+
+const CountryNotes = lazy(async () => ({ default: (await import('./CountryNotes')).CountryNotes }))
 
 type ResultDialogProps = {
   country: Country
   geography: AtlasGeography
   onClose: () => void
   onNext?: () => void
+  showNotes?: boolean
 }
 
 function CityName({ city }: { city: City }) {
@@ -18,27 +22,35 @@ function CityName({ city }: { city: City }) {
   )
 }
 
-export function ResultDialog({ country, geography, onClose, onNext }: ResultDialogProps) {
+export function ResultDialog({ country, geography, onClose, onNext, showNotes = false }: ResultDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const [notesCloseState, setNotesCloseState] = useState<NotesCloseState>('idle')
   const capitalLabel = country.capitalLabelEn ?? 'Capital'
   const cityHeading = country.cities.length ? 'Capital and major cities' : capitalLabel
+  const savingNotes = showNotes && notesCloseState === 'saving'
 
   useEffect(() => {
     const element = dialog.current
     if (element && !element.open) element.showModal()
   }, [])
 
+  function requestClose() {
+    if (savingNotes) return
+    if (showNotes && notesCloseState === 'dirty' && !window.confirm('Discard unsaved changes?')) return
+    onClose()
+  }
+
   return (
     <dialog
       ref={dialog}
-      className="result-dialog"
+      className={`result-dialog${showNotes ? ' result-dialog--notes' : ''}`}
       aria-labelledby="result-title"
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        requestClose()
       }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose()
+        if (event.target === event.currentTarget) requestClose()
       }}
     >
       <article className="result-card">
@@ -48,29 +60,44 @@ export function ResultDialog({ country, geography, onClose, onNext }: ResultDial
             {onNext && <p className="result-success answer-correct"><Check size={14} strokeWidth={3} aria-hidden="true" /> Correct!</p>}
             <h2 id="result-title">{country.nameEn}</h2>
           </div>
-          <button type="button" className="icon-button close-result" aria-label="Close country details" onClick={onClose}>
+          <button
+            type="button"
+            className="icon-button close-result"
+            aria-label="Close country details"
+            disabled={savingNotes}
+            onClick={requestClose}
+          >
             <X size={22} aria-hidden="true" />
           </button>
         </header>
-        <div className="result-body">
-          <div className="result-map"><CountryMap country={country} geography={geography} /></div>
-          <div className="result-facts">
-            <section className="greeting" aria-labelledby="greeting-title">
-              <h3 id="greeting-title"><MessageCircle size={16} aria-hidden="true" /> Greeting in {country.languageEn}</h3>
-              <p lang={country.languageTag} dir="auto">{country.greeting}</p>
-            </section>
-            <section className="result-cities" aria-labelledby="cities-title">
-              <h3 id="cities-title"><MapPin size={16} aria-hidden="true" /> {cityHeading}</h3>
-              <ul>
-                <li><span className="city-dot capital-dot" /><CityName city={country.capital} /><span className="capital-label">{capitalLabel}</span></li>
-                {country.cities.map((city) => <li key={city.name}><span className="city-dot" /><CityName city={city} /></li>)}
-              </ul>
-              {country.capitalNoteEn && <p className="capital-note">{country.capitalNoteEn}</p>}
-            </section>
+        <div className="result-layout">
+          <div className="result-body">
+            <div className="result-map"><CountryMap country={country} geography={geography} /></div>
+            <div className="result-facts">
+              <section className="greeting" aria-labelledby="greeting-title">
+                <h3 id="greeting-title"><MessageCircle size={16} aria-hidden="true" /> Greeting in {country.languageEn}</h3>
+                <p lang={country.languageTag} dir="auto">{country.greeting}</p>
+              </section>
+              <section className="result-cities" aria-labelledby="cities-title">
+                <h3 id="cities-title"><MapPin size={16} aria-hidden="true" /> {cityHeading}</h3>
+                <ul>
+                  <li><span className="city-dot capital-dot" /><CityName city={country.capital} /><span className="capital-label">{capitalLabel}</span></li>
+                  {country.cities.map((city) => <li key={city.name}><span className="city-dot" /><CityName city={city} /></li>)}
+                </ul>
+                {country.capitalNoteEn && <p className="capital-note">{country.capitalNoteEn}</p>}
+              </section>
+            </div>
           </div>
+          {showNotes && (
+            <div className="result-notes">
+              <Suspense fallback={<p className="result-notes-loading" role="status">Loading notes…</p>}>
+                <CountryNotes key={country.code} countryCode={country.code} onCloseStateChange={setNotesCloseState} />
+              </Suspense>
+            </div>
+          )}
         </div>
         <footer className="result-footer">
-          <button type="button" className="button button-secondary" onClick={onClose}>Close</button>
+          <button type="button" className="button button-secondary" disabled={savingNotes} onClick={requestClose}>Close</button>
           {onNext && (
             <button type="button" className="button button-primary" onClick={onNext}><Shuffle size={17} aria-hidden="true" /> Next question</button>
           )}

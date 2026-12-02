@@ -800,12 +800,20 @@ html:has(.result-dialog[open]) {
   color: var(--ink);
 }
 
+.result-dialog--notes {
+  width: min(1120px, 100% - 20px);
+}
+
 .result-dialog::backdrop {
   background: var(--backdrop);
 }
 
 .result-card {
   padding: 14px;
+}
+
+.result-dialog--notes .result-card {
+  padding: clamp(10px, 2vw, 22px);
 }
 
 .result-header {
@@ -852,12 +860,38 @@ html:has(.result-dialog[open]) {
   gap: 8px;
 }
 
+.result-dialog--notes .result-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  align-items: start;
+  gap: clamp(12px, 1.5vw, 20px);
+}
+
+.result-dialog--notes .result-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .result-map {
   min-width: 0;
   min-height: 240px;
   overflow: hidden;
   border: 1px solid var(--line);
   background: var(--map-water);
+}
+
+.result-dialog--notes .result-map {
+  min-height: clamp(176px, 27dvh, 260px);
+}
+
+.result-notes {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.result-notes-loading {
+  padding: 10px;
+  color: var(--muted);
+  font-size: .85rem;
 }
 
 .result-facts {
@@ -944,6 +978,10 @@ html:has(.result-dialog[open]) {
 }
 
 @media (max-width: 800px) {
+  .result-dialog--notes .result-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .workspace {
     display: block;
     height: auto;

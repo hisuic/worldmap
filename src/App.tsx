@@ -238,6 +238,7 @@ export default function App() {
         <ResultDialog
           country={details}
           geography={atlas.geography}
+          showNotes={exploring}
           onClose={closeResult}
           onNext={exploring ? undefined : selectRandom}
         />
