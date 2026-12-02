@@ -71,7 +71,12 @@ export function ResultDialog({ country, geography, onClose, onNext, showNotes = 
           </button>
         </header>
         <div className="result-layout">
-          <div className="result-body">
+          <div
+            className="result-body"
+            role={showNotes ? 'region' : undefined}
+            aria-label={showNotes ? 'Country information' : undefined}
+            tabIndex={showNotes ? 0 : undefined}
+          >
             <div className="result-map"><CountryMap country={country} geography={geography} /></div>
             <div className="result-facts">
               <section className="greeting" aria-labelledby="greeting-title">

@@ -168,8 +168,18 @@ export function CountryNotes({ countryCode, onCloseStateChange }: CountryNotesPr
   return (
     <section className="country-notes" aria-labelledby={headingId}>
       <header className="country-notes__header">
-        <h3 id={headingId}><NotebookPen size={16} aria-hidden="true" /> Personal notes</h3>
-        {!draft && note && (
+        <h3 id={headingId}><NotebookPen size={16} aria-hidden="true" /> Note</h3>
+        {draft ? (
+          <div className="country-notes__actions">
+            <button className="button button-secondary" type="button" disabled={Boolean(operation)} onClick={() => {
+              setNotice(null)
+              closeEditor()
+            }}>Cancel</button>
+            <button className="button button-primary" type="button" disabled={Boolean(operation)} onClick={saveNote}>
+              {operation === 'save' ? 'Saving…' : 'Save'}
+            </button>
+          </div>
+        ) : note && (
           <button ref={editButton} className="button button-secondary" type="button" onClick={editNote} disabled={Boolean(operation)}>
             Edit
           </button>
@@ -182,13 +192,11 @@ export function CountryNotes({ countryCode, onCloseStateChange }: CountryNotesPr
           <textarea
             ref={textarea}
             id={editorId}
-            rows={8}
             value={draft.markdown}
             readOnly={Boolean(operation)}
             onChange={(event) => setDraft({ ...draft, markdown: event.currentTarget.value })}
             onPaste={pasteImage}
           />
-          <p className="country-notes__hint">Paste or attach images up to 1 MB each.</p>
           <div className="country-notes__editor-actions">
             <input
               ref={imageInput}
@@ -205,19 +213,11 @@ export function CountryNotes({ countryCode, onCloseStateChange }: CountryNotesPr
             <button className="button button-secondary" type="button" disabled={Boolean(operation)} onClick={() => imageInput.current?.click()}>
               <Paperclip size={14} aria-hidden="true" /> Attach images
             </button>
-            <div className="country-notes__actions">
-              <button className="button button-secondary" type="button" disabled={Boolean(operation)} onClick={() => {
-                setNotice(null)
-                closeEditor()
-              }}>Cancel</button>
-              <button className="button button-primary" type="button" disabled={Boolean(operation)} onClick={saveNote}>
-                {operation === 'save' ? 'Saving…' : 'Save'}
-              </button>
-            </div>
+            <p className="country-notes__hint">Paste or attach images up to 1 MB each.</p>
           </div>
         </div>
       ) : note?.markdown.trim() ? (
-        <div className="country-notes__markdown">
+        <div className="country-notes__markdown" role="region" aria-label="Note content" tabIndex={0}>
           <Markdown
             remarkPlugins={markdownPlugins}
             components={markdownComponents}

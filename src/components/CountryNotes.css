@@ -1,9 +1,11 @@
 .country-notes {
   min-width: 0;
-  align-self: start;
-  display: grid;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
   gap: 9px;
-  padding: 10px;
+  padding: clamp(9px, 1.2vw, 16px);
   border: 1px solid var(--line);
 }
 
@@ -16,12 +18,19 @@
   gap: 6px;
 }
 
+.country-notes__header {
+  flex: none;
+  min-height: 43px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
 .country-notes__header h3 {
   display: flex;
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: .88rem;
+  font-size: .98rem;
 }
 
 .country-notes .button {
@@ -31,7 +40,10 @@
 }
 
 .country-notes__editor {
+  flex: 1;
+  min-height: 0;
   display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 6px;
 }
 
@@ -44,9 +56,12 @@
 .country-notes__editor textarea {
   display: block;
   width: 100%;
-  min-height: 138px;
+  height: 100%;
+  min-height: 0;
   padding: 8px;
-  resize: vertical;
+  overflow: auto;
+  overscroll-behavior: contain;
+  resize: none;
   border: 1px solid var(--line-strong);
   border-radius: 0;
   background: var(--surface-alt);
@@ -54,21 +69,18 @@
   font: 1rem / 1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
-.country-notes__editor-actions {
-  flex-wrap: wrap;
+.country-notes__editor-actions .button {
+  flex: none;
+}
+
+.country-notes__editor-actions .country-notes__hint {
+  flex: 1;
 }
 
 .country-notes__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-}
-
-.country-notes__backups {
-  display: grid;
-  gap: 7px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
 }
 
 .country-notes__hint,
@@ -83,15 +95,19 @@
 }
 
 .country-notes__status:empty {
-  margin-bottom: -9px;
+  position: absolute;
 }
 
 .country-notes__markdown {
+  flex: 1;
   min-width: 0;
-  overflow-x: auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
   overflow-wrap: anywhere;
-  font-size: .86rem;
-  line-height: 1.55;
+  scrollbar-gutter: stable;
+  font-size: .94rem;
+  line-height: 1.6;
 }
 
 .country-notes__markdown > * + * {
@@ -151,7 +167,26 @@
 }
 
 @media (pointer: coarse) {
+  .country-notes__header {
+    min-height: 51px;
+  }
+
   .country-notes .button {
     min-height: 42px;
+  }
+}
+
+@media (max-height: 450px) {
+  .country-notes {
+    gap: 6px;
+  }
+
+  .country-notes__header {
+    min-height: auto;
+    padding-bottom: 4px;
+  }
+
+  .country-notes__editor {
+    gap: 4px;
   }
 }
