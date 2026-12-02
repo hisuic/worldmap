@@ -60,7 +60,7 @@ export default function App() {
   const [attempt, setAttempt] = useState(0)
   const [mastered, setMastered] = useState(readMastered)
   const [themePreference, setThemePreference] = useState(readThemePreference)
-  const [mode, setMode] = useState<'quiz' | 'explore'>('quiz')
+  const [mode, setMode] = useState<'quiz' | 'explore'>('explore')
   const [countryFocus, setCountryFocus] = useState<{ code: string }>()
   const [round, setRound] = useState<Round | null>(null)
   const [details, setDetails] = useState<Country | null>(null)
