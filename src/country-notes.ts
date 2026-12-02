@@ -1,10 +1,12 @@
 export type NoteImage = { id: string; name: string; blob: Blob }
 export type CountryNote = { code: string; markdown: string; images: NoteImage[] }
+export type ThemePreference = 'light' | 'dark' | null
 
 type NoteStorageErrorReason = 'invalid-image-type' | 'image-too-large' | 'invalid-backup'
 type NoteImageType = 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif'
 type StoredNoteImage = { id: string; name: string; type: NoteImageType; bytes: ArrayBuffer }
 type StoredCountryNote = { code: string; markdown: string; images: StoredNoteImage[] }
+type BackupSettings = { solvedCountries: string[]; theme?: ThemePreference }
 
 export class NoteStorageError extends Error {
   constructor(readonly reason: NoteStorageErrorReason) {
@@ -17,7 +19,8 @@ export const MAX_NOTE_IMAGE_BYTES = 1_000_000
 
 const DATABASE_NAME = 'worldmap-country-notes'
 const NOTES_STORE = 'notes'
-const BACKUP_FORMAT = 'worldmap-country-notes'
+const LEGACY_BACKUP_FORMAT = 'worldmap-country-notes'
+const BACKUP_FORMAT = 'worldmap-backup'
 const BACKUP_VERSION = 1
 const COUNTRY_CODE = /^[a-z]{2}$/
 const IMAGE_ID = /^[A-Za-z0-9_-]{1,64}$/
@@ -99,7 +102,7 @@ export async function getCountryNote(code: string): Promise<CountryNote | undefi
 }
 
 export async function saveCountryNote({ code, markdown, images }: CountryNote): Promise<void> {
-  if (!COUNTRY_CODE.test(code)) throw new TypeError('Invalid country code.')
+  if (!isCountryCode(code)) throw new TypeError('Invalid country code.')
 
   // WebKit can reject Blob values in IndexedDB, including Blobs created in memory.
   // Keeping the bytes in the note record preserves atomic writes on those browsers.
@@ -159,11 +162,19 @@ function encodeImage({ id, name, type, bytes: buffer }: StoredNoteImage) {
   return { id, name, type, data: parts.join('') }
 }
 
-export async function exportCountryNotes(): Promise<Blob> {
+export async function exportAppBackup({ solvedCountries, theme }: {
+  solvedCountries: string[]
+  theme: ThemePreference
+}): Promise<Blob> {
+  const header = JSON.stringify({
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
+    solvedCountries: [...new Set(solvedCountries.filter(isCountryCode))].sort(),
+    theme,
+  })
   const database = await openNotesDatabase()
   const store = database.transaction(NOTES_STORE, 'readonly').objectStore(NOTES_STORE)
   const notes = await requestResult<StoredCountryNote[]>(store.getAll())
-  const header = JSON.stringify({ format: BACKUP_FORMAT, version: BACKUP_VERSION })
   const parts: BlobPart[] = [header.slice(0, -1), ',"notes":[']
 
   for (const { code, markdown, images } of notes) {
@@ -177,6 +188,10 @@ export async function exportCountryNotes(): Promise<Blob> {
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isCountryCode(value: unknown): value is string {
+  return typeof value === 'string' && COUNTRY_CODE.test(value)
 }
 
 function decodeImage(value: unknown): StoredNoteImage {
@@ -199,7 +214,24 @@ function decodeImage(value: unknown): StoredNoteImage {
   return { id, name, type: detected, bytes: bytes.buffer }
 }
 
-function parseBackup(text: string): StoredCountryNote[] {
+function readBackupSettings(backup: Record<string, unknown>): BackupSettings {
+  if (backup.format === LEGACY_BACKUP_FORMAT && backup.version === 1) {
+    return { solvedCountries: [] }
+  }
+
+  const { solvedCountries, theme } = backup
+  if (backup.format !== BACKUP_FORMAT || backup.version !== BACKUP_VERSION ||
+      !Array.isArray(solvedCountries) || !solvedCountries.every(isCountryCode) ||
+      (theme !== undefined && theme !== null && theme !== 'light' && theme !== 'dark')) {
+    throw new NoteStorageError('invalid-backup')
+  }
+
+  const settings: BackupSettings = { solvedCountries: [...new Set(solvedCountries)] }
+  if (theme !== undefined) settings.theme = theme
+  return settings
+}
+
+function parseBackup(text: string): BackupSettings & { notes: StoredCountryNote[] } {
   let backup: unknown
   try {
     backup = JSON.parse(text)
@@ -207,16 +239,16 @@ function parseBackup(text: string): StoredCountryNote[] {
     throw new NoteStorageError('invalid-backup')
   }
 
-  if (!isObject(backup) || backup.format !== BACKUP_FORMAT ||
-      backup.version !== BACKUP_VERSION || !Array.isArray(backup.notes)) {
+  if (!isObject(backup) || !Array.isArray(backup.notes)) {
     throw new NoteStorageError('invalid-backup')
   }
 
+  const settings = readBackupSettings(backup)
   const countryCodes = new Set<string>()
-  return backup.notes.map((value: unknown) => {
+  const notes = backup.notes.map((value: unknown) => {
     if (!isObject(value)) throw new NoteStorageError('invalid-backup')
     const { code, markdown, images } = value
-    if (typeof code !== 'string' || !COUNTRY_CODE.test(code) || countryCodes.has(code) ||
+    if (!isCountryCode(code) || countryCodes.has(code) ||
         typeof markdown !== 'string' || !Array.isArray(images)) {
       throw new NoteStorageError('invalid-backup')
     }
@@ -230,10 +262,11 @@ function parseBackup(text: string): StoredCountryNote[] {
     countryCodes.add(code)
     return note
   })
+  return { ...settings, notes }
 }
 
-export async function importCountryNotes(file: File): Promise<{ imported: number; skipped: number }> {
-  const notes = parseBackup(await file.text())
+export async function importAppBackup(file: File): Promise<BackupSettings & { imported: number; skipped: number }> {
+  const { notes, ...settings } = parseBackup(await file.text())
   const database = await openNotesDatabase()
   const transaction = database.transaction(NOTES_STORE, 'readwrite')
   const store = transaction.objectStore(NOTES_STORE)
@@ -253,5 +286,5 @@ export async function importCountryNotes(file: File): Promise<{ imported: number
   }
 
   await transactionFinished(transaction)
-  return { imported, skipped }
+  return { imported, skipped, ...settings }
 }

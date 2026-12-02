@@ -1,6 +1,8 @@
 import { CircleX, Map, RotateCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { loadAtlas, type Atlas, type Country } from './atlas'
+import type { ThemePreference } from './country-notes'
+import { BackupControls } from './components/BackupControls'
 import { ExploreTools } from './components/ExploreTools'
 import { FlagGallery } from './components/FlagGallery'
 import { QuizPanel, type Round } from './components/QuizPanel'
@@ -8,17 +10,30 @@ import { ResultDialog } from './components/ResultDialog'
 import { ThemeToggle } from './components/ThemeToggle'
 import { WorldMap } from './components/WorldMap'
 
-const storageKey = 'worldmap.mastered'
+const masteredKey = 'worldmap.mastered'
+const themeKey = 'worldmap.theme'
 const noCountries: Country[] = []
 
 function readMastered(): Set<string> {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
-    if (Array.isArray(saved)) return new Set(saved.filter((code): code is string => typeof code === 'string'))
+    const saved: unknown = JSON.parse(localStorage.getItem(masteredKey) ?? '[]')
+    if (Array.isArray(saved)) {
+      return new Set(saved.filter((code): code is string => typeof code === 'string' && /^[a-z]{2}$/.test(code)))
+    }
   } catch {
     // The quiz also works if the browser blocks storage.
   }
   return new Set()
+}
+
+function readThemePreference(): ThemePreference {
+  try {
+    const saved = localStorage.getItem(themeKey)
+    if (saved === 'light' || saved === 'dark') return saved
+  } catch {
+    // The theme can still be changed for the current session.
+  }
+  return null
 }
 
 function focusElement(id: string, scroll = false) {
@@ -44,6 +59,7 @@ export default function App() {
   const [loadFailed, setLoadFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [mastered, setMastered] = useState(readMastered)
+  const [themePreference, setThemePreference] = useState(readThemePreference)
   const [mode, setMode] = useState<'quiz' | 'explore'>('quiz')
   const [countryFocus, setCountryFocus] = useState<{ code: string }>()
   const [round, setRound] = useState<Round | null>(null)
@@ -68,15 +84,29 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify([...mastered]))
+      localStorage.setItem(masteredKey, JSON.stringify([...mastered]))
     } catch {
       // Storage restrictions do not affect the current session.
     }
   }, [mastered])
 
+  useEffect(() => {
+    try {
+      if (themePreference) localStorage.setItem(themeKey, themePreference)
+      else localStorage.removeItem(themeKey)
+    } catch {
+      // Keep the selected theme available for the current session.
+    }
+  }, [themePreference])
+
   const countries = atlas?.countries ?? noCountries
   const completedCount = countries.filter((country) => mastered.has(country.code)).length
   const exploring = mode === 'explore'
+
+  function applyBackup({ solvedCountries, theme }: { solvedCountries: string[]; theme?: ThemePreference }) {
+    if (solvedCountries.length) setMastered((previous) => new Set([...previous, ...solvedCountries]))
+    if (theme !== undefined) setThemePreference(theme)
+  }
 
   function selectFlag(country: Country) {
     setDetails(null)
@@ -143,9 +173,9 @@ export default function App() {
     <>
       <header className="site-header">
         <h1>
-          <a className="brand" href={import.meta.env.BASE_URL}>
+          <a className="brand" href={import.meta.env.BASE_URL} aria-label="World Atlas">
             <span className="brand-icon"><Map size={18} strokeWidth={1.8} aria-hidden="true" /></span>
-            World Atlas
+            <span className="brand-name">World Atlas</span>
           </a>
         </h1>
         <div className="mode-switch" role="group" aria-label="Atlas mode">
@@ -159,7 +189,8 @@ export default function App() {
               <progress max={countries.length} value={completedCount} aria-label="Countries solved" />
             </div>
           )}
-          <ThemeToggle />
+          <BackupControls solvedCountries={mastered} theme={themePreference} onImport={applyBackup} />
+          <ThemeToggle preference={themePreference} onChange={setThemePreference} />
         </div>
       </header>
 

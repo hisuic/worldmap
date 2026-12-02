@@ -1,12 +1,10 @@
-import { Download, NotebookPen, Paperclip, Upload } from 'lucide-react'
+import { NotebookPen, Paperclip } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent } from 'react'
 import Markdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import {
   createNoteImage,
-  exportCountryNotes,
   getCountryNote,
-  importCountryNotes,
   NoteStorageError,
   saveCountryNote,
   type CountryNote,
@@ -20,7 +18,7 @@ type CountryNotesProps = {
   onCloseStateChange: (state: NotesCloseState) => void
 }
 
-type Operation = 'attach' | 'save' | 'import' | 'export'
+type Operation = 'attach' | 'save'
 type Notice = { message: string; error?: boolean }
 
 const attachmentScheme = 'attachment:'
@@ -39,17 +37,6 @@ function imageError(error: unknown) {
   return 'Could not attach the image. Try again.'
 }
 
-function downloadBackup(backup: Blob) {
-  const url = URL.createObjectURL(backup)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'world-atlas-notes.json'
-  document.body.append(link)
-  link.click()
-  link.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
 export function CountryNotes({ countryCode, onCloseStateChange }: CountryNotesProps) {
   const headingId = useId()
   const editorId = useId()
@@ -63,10 +50,9 @@ export function CountryNotes({ countryCode, onCloseStateChange }: CountryNotesPr
   const textarea = useRef<HTMLTextAreaElement>(null)
   const editButton = useRef<HTMLButtonElement>(null)
   const imageInput = useRef<HTMLInputElement>(null)
-  const importInput = useRef<HTMLInputElement>(null)
   const savedImages = note?.images
   const dirty = Boolean(draft && (draft.markdown !== note?.markdown || draft.images !== savedImages))
-  const closeState = operation && operation !== 'export' ? 'saving' : dirty ? 'dirty' : 'idle'
+  const closeState = operation ? 'saving' : dirty ? 'dirty' : 'idle'
 
   useEffect(() => {
     let active = true
@@ -179,38 +165,6 @@ export function CountryNotes({ countryCode, onCloseStateChange }: CountryNotesPr
     }
   }
 
-  async function importBackup(file: File) {
-    if (draft || operation) return
-
-    setOperation('import')
-    setNotice(null)
-    try {
-      const { imported, skipped } = await importCountryNotes(file)
-      setNotice({ message: `${imported} imported, ${skipped} skipped.` })
-      reload()
-    } catch (error) {
-      const invalid = error instanceof NoteStorageError && error.reason === 'invalid-backup'
-      setNotice({ message: invalid ? 'Choose a valid World Atlas notes backup.' : 'Could not import the backup.', error: true })
-    } finally {
-      setOperation(null)
-    }
-  }
-
-  async function exportBackup() {
-    if (draft || operation) return
-
-    setOperation('export')
-    setNotice(null)
-    try {
-      downloadBackup(await exportCountryNotes())
-      setNotice({ message: 'Notes backup downloaded.' })
-    } catch {
-      setNotice({ message: 'Could not export your notes.', error: true })
-    } finally {
-      setOperation(null)
-    }
-  }
-
   return (
     <section className="country-notes" aria-labelledby={headingId}>
       <header className="country-notes__header">
@@ -287,31 +241,6 @@ export function CountryNotes({ countryCode, onCloseStateChange }: CountryNotesPr
       <p className={`country-notes__status${notice?.error ? ' answer-incorrect' : ''}`} role="status">
         {operation === 'attach' ? 'Attaching images…' : notice?.message}
       </p>
-
-      {!draft && (
-        <footer className="country-notes__backups">
-          <p className="country-notes__hint">Backups include all notes and images. Imports skip countries with saved notes.</p>
-          <div className="country-notes__actions">
-            <input
-              ref={importInput}
-              type="file"
-              accept=".json,application/json"
-              hidden
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0]
-                event.currentTarget.value = ''
-                if (file) void importBackup(file)
-              }}
-            />
-            <button className="button button-secondary" type="button" onClick={() => importInput.current?.click()} disabled={Boolean(operation)}>
-              <Upload size={14} aria-hidden="true" /> {operation === 'import' ? 'Importing…' : 'Import notes'}
-            </button>
-            <button className="button button-secondary" type="button" onClick={exportBackup} disabled={Boolean(operation)}>
-              <Download size={14} aria-hidden="true" /> {operation === 'export' ? 'Exporting…' : 'Export notes'}
-            </button>
-          </div>
-        </footer>
-      )}
     </section>
   )
 }

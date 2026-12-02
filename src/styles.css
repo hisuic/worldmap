@@ -245,6 +245,17 @@ ol {
   border-color: transparent;
 }
 
+@media (max-width: 850px) {
+  .site-header {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .progress-summary progress {
+    display: none;
+  }
+}
+
 .workspace {
   display: grid;
   grid-template:
@@ -1029,10 +1040,6 @@ html:has(.result-dialog[open]) {
     gap: 6px;
   }
 
-  .progress-summary progress {
-    width: 32px;
-  }
-
   .result-card {
     padding: 10px;
   }
@@ -1046,10 +1053,8 @@ html:has(.result-dialog[open]) {
   }
 }
 
-@media (max-width: 460px) {
+@media (max-width: 520px) {
   .site-header {
-    display: flex;
-    justify-content: space-between;
     padding-inline: 8px 3px;
     gap: 6px;
   }
@@ -1059,8 +1064,23 @@ html:has(.result-dialog[open]) {
   }
 
   .brand-icon,
-  .progress-summary progress,
   .progress-label {
+    display: none;
+  }
+}
+
+@media (max-width: 410px) {
+  .site-header:has(.progress-summary) .brand-name {
+    display: none;
+  }
+
+  .site-header:has(.progress-summary) .brand-icon {
+    display: grid;
+  }
+}
+
+@media (max-width: 360px) {
+  .progress-summary {
     display: none;
   }
 }
@@ -1080,7 +1100,11 @@ html:has(.result-dialog[open]) {
 }
 
 @media (max-width: 300px) {
-  .progress-summary {
+  .brand-name {
     display: none;
+  }
+
+  .brand-icon {
+    display: grid;
   }
 }
