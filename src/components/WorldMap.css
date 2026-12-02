@@ -93,6 +93,12 @@
   pointer-events: all;
 }
 
+.world-map__target.is-highlighted :is(.world-map__land, .world-map__marker) {
+  fill: var(--map-correct);
+  stroke: var(--map-water);
+  stroke-width: 1.5;
+}
+
 .world-map__target.is-incorrect :is(.world-map__land, .world-map__marker) {
   fill: var(--map-incorrect);
   stroke: var(--map-incorrect-border);

@@ -11,6 +11,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -25,6 +26,7 @@ import type { AtlasGeography, Country } from '../atlas'
 import './WorldMap.css'
 
 type Point = [number, number]
+type Bounds = [Point, Point]
 type Size = { width: number; height: number }
 type Viewport = { scale: number; x: number; y: number }
 
@@ -33,6 +35,7 @@ type WorldMapProps = {
   countries: readonly Country[]
   interactive?: boolean
   onSelectCountry: (code: string) => void
+  countryFocus?: { code: string }
   solvedCountryCodes?: ReadonlySet<string>
   incorrectCountryId?: string | null
   correctCountryId?: string | null
@@ -168,10 +171,62 @@ function projectWorld(geography: AtlasGeography, countries: readonly Country[], 
   }
 
   return {
+    projection,
     grid: path(worldGrid) ?? undefined,
     background,
     // Small states are drawn last so their markers can sit over adjacent land.
     targets: [...targetsByCode.values()].sort((a, b) => b.area - a.area),
+  }
+}
+
+function distanceFromBounds([x, y]: Point, [[left, top], [right, bottom]]: Bounds) {
+  return Math.hypot(Math.max(left - x, x - right, 0), Math.max(top - y, y - bottom, 0))
+}
+
+function fitCountry(geography: AtlasGeography, target: MapTarget, projection: GeoProjection, size: Size): Viewport {
+  const path = geoPath(projection)
+  const east = project(projection, [180, 0])?.[0] ?? size.width
+  const west = project(projection, [-180, 0])?.[0] ?? 0
+  const seamWidth = (east - west) * 0.7
+  const parts = geography.features
+    .filter((feature) => feature.properties?.code === target.code)
+    .flatMap(({ geometry }) => geometry.type === 'MultiPolygon' ? geometry.coordinates : [geometry.coordinates])
+    .flatMap((coordinates) => {
+      const bounds = path.bounds({ type: 'Polygon', coordinates })
+      const [[left, top], [right, bottom]] = bounds
+      // A polygon that straddles the map seam can span both sides of the projection.
+      if (!Number.isFinite(left + top + right + bottom) || right - left >= seamWidth) return []
+      return [{ bounds, distance: distanceFromBounds(target.anchor, bounds), area: (right - left) * (bottom - top) }]
+    })
+    .sort((a, b) => a.distance - b.distance || b.area - a.area)
+
+  const [anchorX, anchorY] = target.anchor
+  const [[homeLeft, homeTop], [homeRight, homeBottom]] = parts[0]?.bounds ?? [target.anchor, target.anchor]
+  let left = Math.min(homeLeft, anchorX)
+  let top = Math.min(homeTop, anchorY)
+  let right = Math.max(homeRight, anchorX)
+  let bottom = Math.max(homeBottom, anchorY)
+  const nearbyRadius = Math.max(projection.scale() * 0.24, Math.max(right - left, bottom - top) * 0.65)
+
+  for (const { bounds: [[partLeft, partTop], [partRight, partBottom]] } of parts.slice(1)) {
+    const centerX = (partLeft + partRight) / 2
+    const centerY = (partTop + partBottom) / 2
+    if (Math.hypot(centerX - anchorX, centerY - anchorY) > nearbyRadius) continue
+
+    left = Math.min(left, partLeft)
+    top = Math.min(top, partTop)
+    right = Math.max(right, partRight)
+    bottom = Math.max(bottom, partBottom)
+  }
+
+  const scale = constrainScale(Math.min(
+    size.width * 0.65 / Math.max(1, right - left),
+    size.height * 0.68 / Math.max(1, bottom - top),
+  ))
+  return {
+    scale,
+    x: size.width / 2 - (left + right) * scale / 2,
+    y: size.height / 2 - (top + bottom) * scale / 2,
   }
 }
 
@@ -203,12 +258,17 @@ function nearbyTarget(targets: MapTarget[], from: MapTarget, direction: Point) {
   return closest
 }
 
-function nearestMarker(targets: MapTarget[], point: DOMPoint, scale: number, fallback: MapTarget) {
+function showsCountryMarker(target: MapTarget, scale: number, areaLimit: number, highlightedCode?: string) {
+  return target.area * scale ** 2 < areaLimit ||
+    (target.code === highlightedCode && target.area < overviewMarkerArea)
+}
+
+function nearestMarker(targets: MapTarget[], point: DOMPoint, scale: number, fallback: MapTarget, highlightedCode?: string) {
   let closest = fallback
   let bestDistance = markerHitRadius / scale
 
   for (const target of targets) {
-    if (target.area * scale ** 2 >= smallCountryArea) continue
+    if (!showsCountryMarker(target, scale, smallCountryArea, highlightedCode)) continue
 
     const distance = Math.hypot(target.anchor[0] - point.x, target.anchor[1] - point.y)
     if (distance < bestDistance) {
@@ -225,6 +285,7 @@ export function WorldMap({
   countries,
   interactive = false,
   onSelectCountry,
+  countryFocus,
   solvedCountryCodes,
   incorrectCountryId,
   correctCountryId,
@@ -233,6 +294,7 @@ export function WorldMap({
   const [viewport, setViewport] = useState(initialViewport)
   const drawing = useRef<SVGSVGElement>(null)
   const latestViewport = useRef(initialViewport)
+  const landedCountryFocus = useRef<WorldMapProps['countryFocus']>(undefined)
   const [focusedCode, setFocusedCode] = useState<string>()
   const [panning, setPanning] = useState(false)
   const contacts = useRef(new Map<number, Point>())
@@ -254,6 +316,15 @@ export function WorldMap({
     latestViewport.current = bounded
     setViewport(bounded)
   }, [size])
+
+  useLayoutEffect(() => {
+    if (!map || !countryFocus) return
+    const target = map.targets.find(({ code }) => code === countryFocus.code)
+    if (!target) return
+
+    updateViewport(fitCountry(geography, target, map.projection, size))
+    setFocusedCode(target.code)
+  }, [countryFocus, geography, map, size, updateViewport])
 
   useEffect(() => {
     const element = drawing.current
@@ -370,20 +441,26 @@ export function WorldMap({
 
   function handleTargetFocus(event: FocusEvent<SVGGElement>, target: MapTarget) {
     setFocusedCode(target.code)
-    if (!isZoomed || !event.currentTarget.matches(':focus-visible')) return
+    // The picker moves keyboard focus on selection. The country fit positions that first landing.
+    if (target.code === countryFocus?.code && landedCountryFocus.current !== countryFocus) {
+      landedCountryFocus.current = countryFocus
+      return
+    }
+    const current = constrain(latestViewport.current, size)
+    if (current.scale <= 1 || !event.currentTarget.matches(':focus-visible')) return
 
     const [x, y] = target.anchor
-    const projectedX = x * camera.scale + camera.x
-    const projectedY = y * camera.scale + camera.y
+    const projectedX = x * current.scale + current.x
+    const projectedY = y * current.scale + current.y
     const margin = 22
     if (
       projectedX < margin || projectedX > size.width - margin ||
       projectedY < margin || projectedY > size.height - margin
     ) {
       updateViewport({
-        scale: camera.scale,
-        x: size.width / 2 - x * camera.scale,
-        y: size.height / 2 - y * camera.scale,
+        scale: current.scale,
+        x: size.width / 2 - x * current.scale,
+        y: size.height / 2 - y * current.scale,
       })
     }
   }
@@ -403,6 +480,7 @@ export function WorldMap({
         new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse()),
         camera.scale,
         target,
+        countryFocus?.code,
       )
       : target
     onSelectCountry(selected.code)
@@ -442,16 +520,23 @@ export function WorldMap({
               ))}
             </g>
             {map.targets.map((target) => {
+              const highlighted = target.code === countryFocus?.code
               const solved = solvedCountryCodes?.has(target.code) ?? false
               const status = target.code === correctCountryId
                 ? ' is-correct'
                 : target.code === incorrectCountryId ? ' is-incorrect' : ''
-              const emphasized = interactive || solved || status !== ''
-              const showMarker = target.area * camera.scale ** 2 < (emphasized ? smallCountryArea : overviewMarkerArea)
+              const emphasized = interactive || highlighted || solved || status !== ''
+              const showMarker = showsCountryMarker(
+                target,
+                camera.scale,
+                emphasized ? smallCountryArea : overviewMarkerArea,
+                countryFocus?.code,
+              )
+              const markerRadius = highlighted ? 4 : emphasized ? 2.3 : 1.55
 
               return (
                 <g
-                  className={`world-map__target${interactive ? ' is-selectable' : ''}${solved ? ' is-solved' : ''}${status}`}
+                  className={`world-map__target${interactive ? ' is-selectable' : ''}${highlighted ? ' is-highlighted' : ''}${solved ? ' is-solved' : ''}${status}`}
                   key={target.code}
                   ref={(element) => {
                     if (element) targetElements.current.set(target.code, element)
@@ -461,6 +546,7 @@ export function WorldMap({
                   role={interactive ? 'button' : undefined}
                   tabIndex={interactive ? (target.code === (focusedCode ?? defaultTarget?.code) ? 0 : -1) : undefined}
                   aria-label={interactive ? target.name : undefined}
+                  aria-current={highlighted ? 'location' : undefined}
                   aria-description={interactive && solved ? 'Solved' : undefined}
                   onFocus={interactive ? (event) => handleTargetFocus(event, target) : undefined}
                   onKeyDown={interactive ? (event) => handleTargetKey(event, target) : undefined}
@@ -471,7 +557,7 @@ export function WorldMap({
                   ))}
                   {showMarker && (
                     <g transform={`translate(${target.anchor[0]} ${target.anchor[1]})`} aria-hidden="true">
-                      <circle className="world-map__marker" r={(emphasized ? 2.3 : 1.55) / camera.scale} />
+                      <circle className="world-map__marker" r={markerRadius / camera.scale} />
                       {interactive && <circle className="world-map__hit-area" r={markerHitRadius / camera.scale} />}
                     </g>
                   )}
