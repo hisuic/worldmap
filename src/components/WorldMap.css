@@ -51,7 +51,7 @@
   fill: var(--map-land-neutral);
 }
 
-.world-map__target {
+.world-map__target:focus {
   outline: none;
 }
 
