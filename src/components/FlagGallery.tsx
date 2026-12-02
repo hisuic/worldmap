@@ -14,11 +14,12 @@ const regions = [
 
 type FlagGalleryProps = {
   countries: Country[]
-  mastered: ReadonlySet<string>
   selectedCode?: string
   onSelect: (country: Country) => void
-  onRandom: () => void
-}
+} & (
+  | { mastered: ReadonlySet<string>; onRandom: () => void }
+  | { mastered?: never; onRandom?: never }
+)
 
 export function FlagGallery({ countries, mastered, selectedCode, onSelect, onRandom }: FlagGalleryProps) {
   const [region, setRegion] = useState('all')
@@ -29,7 +30,7 @@ export function FlagGallery({ countries, mastered, selectedCode, onSelect, onRan
       <div className="gallery-heading">
         <h2 id="flags-title" tabIndex={-1}>Flags</h2>
         <span className="flag-count">{visible.length} countries</span>
-        {!selectedCode && (
+        {onRandom && !selectedCode && (
           <button className="button button-primary gallery-random" type="button" onClick={onRandom}>
             <Shuffle size={15} aria-hidden="true" /> Random flag
           </button>
@@ -45,14 +46,15 @@ export function FlagGallery({ countries, mastered, selectedCode, onSelect, onRan
       <div className="flag-scroll">
         <ul className="flag-grid">
           {visible.map((country, index) => {
-            const completed = mastered.has(country.code)
+            const completed = mastered?.has(country.code)
             return (
               <li key={country.code}>
                 <button
                   type="button"
                   className="flag-tile"
-                  aria-label={`Flag ${index + 1}${completed ? ' (solved)' : ''}`}
+                  aria-label={mastered ? `Flag ${index + 1}${completed ? ' (solved)' : ''}` : country.nameEn}
                   aria-pressed={country.code === selectedCode}
+                  title={mastered ? undefined : country.nameEn}
                   onClick={() => onSelect(country)}
                 >
                   <img className="flag-preview" src={atlasUrl(country.flag)} alt="" loading="lazy" decoding="async" />
