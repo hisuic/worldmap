@@ -284,6 +284,7 @@ ol {
 }
 
 .workspace.is-exploring .map-panel {
+  position: relative;
   border: 0;
 }
 
@@ -716,6 +717,72 @@ ol {
 
 .site-footer a {
   text-underline-offset: 3px;
+}
+
+.explore-tools {
+  position: absolute;
+  inset: 8px auto auto 8px;
+  z-index: 2;
+  width: min(380px, 100% - 16px);
+}
+
+.explore-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+
+.explore-search {
+  position: relative;
+}
+
+.explore-search-field {
+  height: 42px;
+  background: var(--surface);
+}
+
+.explore-flags-toggle[aria-expanded="true"] {
+  border-color: var(--solid);
+  background: var(--solid);
+  color: var(--on-solid);
+}
+
+.explore-results,
+.explore-flags {
+  position: absolute;
+  inset: calc(100% + 5px) 0 auto;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+}
+
+.explore-results {
+  max-height: min(290px, 48dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.explore-results li {
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  font-size: .86rem;
+}
+
+.explore-results li:last-child {
+  border-bottom: 0;
+}
+
+.explore-results li:hover,
+.explore-results li[aria-selected="true"] {
+  background: var(--surface-hover);
+}
+
+.explore-flags .gallery {
+  max-height: min(435px, 100dvh - var(--header-height) - 64px);
+}
+
+.explore-flags .flag-scroll {
+  overflow-y: auto;
 }
 
 html:has(.result-dialog[open]) {

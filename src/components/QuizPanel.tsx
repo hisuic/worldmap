@@ -1,6 +1,6 @@
 import { Check, CircleCheck, CircleX, Flag, Search } from 'lucide-react'
 import { useState } from 'react'
-import { atlasUrl, type Country } from '../atlas'
+import { atlasUrl, normalizeCountryName, type Country } from '../atlas'
 
 export type Round =
   | { stage: 'name'; country: Country; wrongName?: string }
@@ -16,10 +16,6 @@ type QuizPanelProps = {
   onResult: () => void
 }
 
-function normalizedName(name: string) {
-  return name.normalize('NFKD').replace(/[\p{Mark}'’]/gu, '').toLowerCase()
-}
-
 function NameChoices({
   countries,
   wrongName,
@@ -30,8 +26,8 @@ function NameChoices({
   onName: (country: Country) => void
 }) {
   const [query, setQuery] = useState('')
-  const normalizedQuery = normalizedName(query.trim())
-  const choices = countries.filter((country) => normalizedName(country.nameEn).startsWith(normalizedQuery))
+  const normalizedQuery = normalizeCountryName(query.trim())
+  const choices = countries.filter((country) => normalizeCountryName(country.nameEn).startsWith(normalizedQuery))
 
   return (
     <>

@@ -39,6 +39,10 @@ export function atlasUrl(path: string) {
   return `${import.meta.env.BASE_URL}${path}`
 }
 
+export function normalizeCountryName(name: string) {
+  return name.normalize('NFKD').replace(/[\p{Mark}'’]/gu, '').toLowerCase()
+}
+
 async function readAtlasFile<T>(path: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(atlasUrl(path), { signal })
   if (!response.ok) throw new Error(`Atlas request failed: ${response.status}`)

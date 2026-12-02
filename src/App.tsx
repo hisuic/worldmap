@@ -1,6 +1,7 @@
 import { CircleX, Map, RotateCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { loadAtlas, type Atlas, type Country } from './atlas'
+import { ExploreTools } from './components/ExploreTools'
 import { FlagGallery } from './components/FlagGallery'
 import { QuizPanel, type Round } from './components/QuizPanel'
 import { ResultDialog } from './components/ResultDialog'
@@ -30,12 +31,21 @@ function focusElement(id: string, scroll = false) {
   })
 }
 
+function focusMapCountry(code: string) {
+  const previousFocus = document.activeElement
+  requestAnimationFrame(() => {
+    if (document.activeElement !== previousFocus && document.activeElement !== document.body) return
+    document.querySelector<SVGGElement>(`[data-country-code="${code}"]`)?.focus({ preventScroll: true })
+  })
+}
+
 export default function App() {
   const [atlas, setAtlas] = useState<Atlas | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [mastered, setMastered] = useState(readMastered)
   const [mode, setMode] = useState<'quiz' | 'explore'>('quiz')
+  const [countryFocus, setCountryFocus] = useState<{ code: string }>()
   const [round, setRound] = useState<Round | null>(null)
   const [details, setDetails] = useState<Country | null>(null)
 
@@ -115,13 +125,15 @@ export default function App() {
     focusElement('flags-title', true)
   }
 
+  function focusExploreCountry(country: Country) {
+    setCountryFocus({ code: country.code })
+    focusMapCountry(country.code)
+  }
+
   function closeResult() {
     setDetails(null)
     if (exploring && details) {
-      const code = details.code
-      requestAnimationFrame(() => {
-        document.querySelector<SVGGElement>(`[data-country-code="${code}"]`)?.focus({ preventScroll: true })
-      })
+      focusMapCountry(details.code)
     } else {
       focusElement('quiz-title')
     }
@@ -153,6 +165,9 @@ export default function App() {
 
       <main className={exploring ? 'workspace is-exploring' : atlas ? 'workspace' : 'workspace is-loading'}>
         <section className="panel map-panel" id="map-panel" tabIndex={-1} aria-label="World map">
+          {exploring && atlas && (
+            <ExploreTools countries={countries} selectedCode={countryFocus?.code} onSelect={focusExploreCountry} />
+          )}
           <div className="map-stage">
             {atlas ? (
               <WorldMap
@@ -160,6 +175,7 @@ export default function App() {
                 countries={countries}
                 interactive={exploring || round?.stage === 'map'}
                 onSelectCountry={selectLocation}
+                countryFocus={exploring ? countryFocus : undefined}
                 solvedCountryCodes={exploring ? undefined : mastered}
                 incorrectCountryId={!exploring && round?.stage === 'map' ? round.wrongCode : undefined}
                 correctCountryId={!exploring && round?.stage === 'done' ? round.country.code : undefined}
