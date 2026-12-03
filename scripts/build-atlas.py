@@ -36,6 +36,7 @@ COUNTRY_NAMES = {
     "kr": "韓国",
     "ml": "マリ",
     "mn": "モンゴル",
+    "ne-1159320531": "北キプロス",
     "th": "タイ",
     "tw": "台湾",
 }
@@ -45,6 +46,7 @@ COUNTRY_NAMES_EN = {
     "cv": "Cabo Verde",
     "cz": "Czechia",
     "mo": "Macao",
+    "ne-1159320531": "Northern Cyprus",
     "tl": "Timor-Leste",
     "tr": "Türkiye",
     "us": "United States",
@@ -139,6 +141,45 @@ def country_features(features, country_codes):
     return by_code
 
 
+def additional_regions(features, named_features):
+    named_ids = {id(feature) for feature in named_features.values()}
+    regions = {}
+    for feature in features:
+        if id(feature) in named_ids:
+            continue
+
+        ne_id = feature["properties"]["NE_ID"]
+        if type(ne_id) is not int or not 1 <= ne_id <= 9_999_999_999:
+            raise ValueError(f"Invalid Natural Earth feature ID: {ne_id!r}")
+        code = f"ne-{ne_id}"
+        if code in regions:
+            raise ValueError(f"Duplicate map region code: {code}")
+        regions[code] = feature
+    return regions
+
+
+def source_name(properties, fields, fallback):
+    for key in fields:
+        name = properties.get(key)
+        if isinstance(name, str) and name.strip() not in {"", "-99"}:
+            return name.strip()
+    return fallback
+
+
+def region_entry(code, feature):
+    properties = feature["properties"]
+    english = source_name(properties, ("NAME_EN", "ADMIN", "NAME"), "Unnamed region")
+    japanese = source_name(properties, ("NAME_JA",), english)
+    return {
+        "code": code,
+        "name": COUNTRY_NAMES.get(code, japanese),
+        "nameEn": COUNTRY_NAMES_EN.get(code, english),
+        "region": REGIONS.get(properties.get("CONTINENT"), "その他の地域"),
+        "cities": [],
+        "exploreOnly": True,
+    }
+
+
 def coordinate(value):
     return round(value, 5) or 0
 
@@ -172,16 +213,14 @@ def make_world(low_detail, countries_low, countries_high):
     code_by_feature = {id(feature): code for code, feature in countries_low.items()}
     features = []
     for original in low_detail:
-        code = code_by_feature.get(id(original))
+        code = code_by_feature[id(original)]
         feature = countries_high[code] if code in DETAILED_GEOMETRY else original
-        simplified = {
+        features.append({
             "type": "Feature",
             "properties": {"code": code},
             "geometry": compact_geometry(feature["geometry"]),
-        }
-        if code:
-            simplified["id"] = code
-        features.append(simplified)
+            "id": code,
+        })
     for code in sorted(countries_high.keys() - countries_low.keys()):
         features.append({
             "type": "Feature",
@@ -305,13 +344,15 @@ def generate(cache, stage):
         raise ValueError("The atlas must contain 196 quiz entries.")
     countries_low = country_features(world_50m, catalog_codes)
     countries_high = country_features(world_10m, catalog_codes)
+    regions = additional_regions(world_50m, countries_low)
     place_features = natural_earth(cache, "ne_10m_populated_places")
     places = places_by_country(place_features, countries_high)
     overrides = read_json(SOURCE / "place-overrides.json")
     local_names = read_json(SOURCE / "wikidata-place-names.json")
-    world = make_world(world_50m, countries_low, countries_high)
-    if {feature["id"] for feature in world if "id" in feature} != catalog_codes:
-        raise ValueError("An atlas entry is missing from the world map.")
+    world = make_world(world_50m, countries_low | regions, countries_high)
+    world_codes = {feature["id"] for feature in world}
+    if world_codes != catalog_codes | regions.keys() or len(world_codes) != len(world):
+        raise ValueError("The world map must have one feature for each atlas entry.")
 
     countries = []
     for code in sorted(catalog_codes):
@@ -343,6 +384,9 @@ def generate(cache, stage):
             if code in overrides[group]:
                 country[field] = overrides[group][code]
         countries.append(country)
+
+    countries.extend(region_entry(code, feature) for code, feature in regions.items())
+    countries.sort(key=lambda entry: entry["code"])
 
     flags = stage / "flags"
     flags.mkdir()
