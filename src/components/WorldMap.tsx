@@ -308,6 +308,7 @@ export function WorldMap({
   const contacts = useRef(new Map<number, Point>())
   const gesture = useRef<Gesture | null>(null)
   const suppressClick = useRef(false)
+  const touchTap = useRef<{ pointerId: number; point: Point } | null>(null)
   const targetElements = useRef(new Map<string, SVGGElement>())
   const titleId = useId()
   const instructionId = useId()
@@ -368,6 +369,7 @@ export function WorldMap({
     points.set(event.pointerId, position)
     if (points.size === 1) {
       suppressClick.current = false
+      touchTap.current = null
       gesture.current = { kind: 'pan', origin: position, viewport: constrain(latestViewport.current, size), moved: false }
       return
     }
@@ -426,6 +428,9 @@ export function WorldMap({
       return
     }
 
+    if (event.type === 'pointerup' && event.pointerType === 'touch' && !suppressClick.current) {
+      touchTap.current = { pointerId: event.pointerId, point: [event.clientX, event.clientY] }
+    }
     gesture.current = null
     setPanning(false)
   }
@@ -480,14 +485,21 @@ export function WorldMap({
     }
     if (suppressClick.current || !map) return
 
+    const tap = touchTap.current
+    touchTap.current = null
+    const nativeEvent = event.nativeEvent
+    // Touch browsers may move the synthesized click toward the visible marker.
+    const [x, y] = tap && nativeEvent instanceof window.PointerEvent && nativeEvent.pointerId === tap.pointerId
+      ? tap.point
+      : [event.clientX, event.clientY]
     const matrix = event.target instanceof SVGCircleElement ? event.currentTarget.getScreenCTM() : null
     // A marker's transparent hit area can cover its neighbors' land or markers.
-    const land = matrix && document.elementsFromPoint(event.clientX, event.clientY)
+    const land = matrix && document.elementsFromPoint(x, y)
       .find((element) => element.matches('.world-map__target > .world-map__land'))
     const selected = matrix
       ? nearestMapTarget(
         map.targets,
-        new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse()),
+        new DOMPoint(x, y).matrixTransform(matrix.inverse()),
         camera.scale,
         target,
         land ? land.parentElement?.getAttribute('data-country-code') : undefined,
