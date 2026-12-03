@@ -1,7 +1,7 @@
 import { CircleX, Eye, Map, RotateCw, Trophy } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { hasFlag, loadAtlas, type Atlas, type Country, type FlaggedCountry } from './atlas'
-import type { ThemePreference } from './country-notes'
+import { listNotedPlaces, subscribeToNoteChanges, type ThemePreference } from './country-notes'
 import { ExploreTools } from './components/ExploreTools'
 import { FlagGallery } from './components/FlagGallery'
 import { OptionsMenu } from './components/OptionsMenu'
@@ -14,6 +14,7 @@ const masteredKey = 'worldmap.mastered'
 const clearsKey = 'worldmap.clears'
 const themeKey = 'worldmap.theme'
 const noCountries: Country[] = []
+const noNotes: ReadonlySet<string> = new Set()
 // A revealed answer is zoomed in, but its surrounding region stays in view.
 const revealZoom = 5.6
 
@@ -93,6 +94,7 @@ export default function App() {
   const [countryFocus, setCountryFocus] = useState<{ code: string }>()
   const [round, setRound] = useState<Round | null>(null)
   const [details, setDetails] = useState<Country | null>(null)
+  const [notedCodes, setNotedCodes] = useState(noNotes)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -110,6 +112,27 @@ export default function App() {
     )
     return () => controller.abort()
   }, [attempt])
+
+  useEffect(() => {
+    let active = true
+    function refresh() {
+      listNotedPlaces().then(
+        (codes) => {
+          if (active) setNotedCodes(new Set(codes))
+        },
+        () => {
+          // The map still works without note highlights if storage is blocked.
+        },
+      )
+    }
+
+    refresh()
+    const unsubscribe = subscribeToNoteChanges(refresh)
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [])
 
   useEffect(() => {
     try {
@@ -290,6 +313,7 @@ export default function App() {
                 onSelectCountry={selectLocation}
                 countryFocus={exploring ? countryFocus : revealFocus}
                 solvedCountryCodes={exploring ? undefined : mastered}
+                notedCountryCodes={exploring ? notedCodes : undefined}
                 incorrectCountryId={!exploring && round?.stage === 'map' ? round.wrongCode : undefined}
                 correctCountryId={!exploring && round?.stage === 'done' ? round.country.code : undefined}
               />
