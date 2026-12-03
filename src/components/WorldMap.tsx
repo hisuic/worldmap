@@ -572,7 +572,7 @@ export function WorldMap({
       {map && (
         <svg
           ref={drawing}
-          className={`world-map__drawing${isZoomed ? ' is-zoomed' : ''}${panning ? ' is-panning' : ''}`}
+          className={`world-map__drawing${isZoomed ? ' is-zoomed' : ''}${panning ? ' is-panning' : ''}${notedCountryCodes ? ' shows-notes' : ''}`}
           viewBox={`0 0 ${size.width} ${size.height}`}
           role={interactive ? 'group' : 'img'}
           aria-label="World map"
