@@ -47,6 +47,11 @@
   vector-effect: non-scaling-stroke;
 }
 
+/* Places with notes are darker than the rest of the land in both themes. */
+.world-map__drawing.shows-notes {
+  --map-land: var(--map-unnoted);
+}
+
 .world-map__land--background {
   fill: var(--map-land-neutral);
 }
