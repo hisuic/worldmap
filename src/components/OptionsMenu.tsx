@@ -1,4 +1,4 @@
-import { Moon, Settings, Sun } from 'lucide-react'
+import { Moon, RotateCcw, Settings, Sun } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ThemePreference } from '../country-notes'
 import type { Theme } from '../theme'
@@ -10,8 +10,11 @@ type OptionsMenuProps = {
   themePreference: ThemePreference
   onThemeChange: (theme: Theme) => void
   solvedCountries: ReadonlySet<string>
+  solvedCount: number
+  quizTotal: number
   clears: number
   onImport: (result: BackupImport) => void
+  onResetSolved: () => void
 }
 
 const themes = [
@@ -24,12 +27,16 @@ export function OptionsMenu({
   themePreference,
   onThemeChange,
   solvedCountries,
+  solvedCount,
+  quizTotal,
   clears,
   onImport,
+  onResetSolved,
 }: OptionsMenuProps) {
   const panelId = useId()
   const themeHeadingId = useId()
   const backupHeadingId = useId()
+  const progressHeadingId = useId()
   const [open, setOpen] = useState(false)
   const [announcement, setAnnouncement] = useState('')
   const menu = useRef<HTMLDivElement>(null)
@@ -59,6 +66,16 @@ export function OptionsMenu({
       document.removeEventListener('keydown', closeOnEscape)
     }
   }, [open])
+
+  function resetSolved() {
+    const solved = `${solvedCount} solved ${solvedCount === 1 ? 'country' : 'countries'}`
+    if (!window.confirm(`Reset ${solved}? Your clear count is kept.`)) return
+
+    onResetSolved()
+    setAnnouncement('Solved countries reset.')
+    // The reset button is disabled once nothing is solved.
+    toggle.current?.focus({ preventScroll: true })
+  }
 
   return (
     <div ref={menu} className="options-menu">
@@ -104,6 +121,14 @@ export function OptionsMenu({
             onImport={onImport}
             onStatusChange={setAnnouncement}
           />
+        </section>
+        <section className="options-menu__section" aria-labelledby={progressHeadingId}>
+          <h2 id={progressHeadingId}>Quiz progress</h2>
+          <p>Solved {solvedCount} / {quizTotal} · Clears {clears}</p>
+          <button type="button" className="button button-secondary" disabled={solvedCount === 0} onClick={resetSolved}>
+            <RotateCcw size={15} aria-hidden="true" /> Reset solved countries
+          </button>
+          <p>Resetting keeps your clear count.</p>
         </section>
       </div>
       <p className="options-menu__announcement" role="status">{announcement}</p>

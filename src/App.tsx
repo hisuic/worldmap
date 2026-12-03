@@ -159,6 +159,10 @@ export default function App() {
     if (theme !== undefined) setThemePreference(theme)
   }
 
+  function resetSolved() {
+    setProgress((current) => ({ ...current, solved: new Set() }))
+  }
+
   function selectFlag(country: FlaggedCountry) {
     setDetails(null)
     setRound({ stage: 'name', country })
@@ -262,8 +266,11 @@ export default function App() {
             themePreference={themePreference}
             onThemeChange={setThemePreference}
             solvedCountries={mastered}
+            solvedCount={completedCount}
+            quizTotal={quizCountries.length}
             clears={progress.clears}
             onImport={applyBackup}
+            onResetSolved={resetSolved}
           />
         </div>
       </header>
