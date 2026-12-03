@@ -36,7 +36,8 @@ type WorldMapProps = {
   interactive?: boolean
   showHoverNames?: boolean
   onSelectCountry: (code: string) => void
-  countryFocus?: { code: string }
+  // A new object moves the view to the place. maxScale keeps its surroundings in view.
+  countryFocus?: { code: string; maxScale?: number }
   solvedCountryCodes?: ReadonlySet<string>
   incorrectCountryId?: string | null
   correctCountryId?: string | null
@@ -206,7 +207,13 @@ function distanceFromBounds([x, y]: Point, [[left, top], [right, bottom]]: Bound
   return Math.hypot(Math.max(left - x, x - right, 0), Math.max(top - y, y - bottom, 0))
 }
 
-function fitCountry(geography: AtlasGeography, target: MapTarget, projection: GeoProjection, size: Size): Viewport {
+function fitCountry(
+  geography: AtlasGeography,
+  target: MapTarget,
+  projection: GeoProjection,
+  size: Size,
+  maxScale = maxZoom,
+): Viewport {
   const path = geoPath(projection)
   const east = project(projection, [180, 0])?.[0] ?? size.width
   const west = project(projection, [-180, 0])?.[0] ?? 0
@@ -245,6 +252,7 @@ function fitCountry(geography: AtlasGeography, target: MapTarget, projection: Ge
   }
 
   const scale = constrainScale(Math.min(
+    maxScale,
     size.width * 0.65 / Math.max(1, right - left),
     size.height * 0.68 / Math.max(1, bottom - top),
   ))
@@ -371,7 +379,7 @@ export function WorldMap({
     const target = map.targets.find(({ code }) => code === countryFocus.code)
     if (!target) return
 
-    updateViewport(fitCountry(geography, target, map.projection, size))
+    updateViewport(fitCountry(geography, target, map.projection, size, countryFocus.maxScale))
     setFocusedCode(target.code)
   }, [countryFocus, geography, map, size, updateViewport])
 
