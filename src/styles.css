@@ -857,7 +857,8 @@ html:has(.result-dialog[open]) {
   height: 36px;
 }
 
-.result-success {
+.result-success,
+.result-clear {
   display: flex;
   align-items: center;
   gap: 4px;

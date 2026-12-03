@@ -183,8 +183,13 @@ export default function App() {
     if (round?.stage !== 'map') return
 
     if (round.country.code === code) {
-      setProgress(addSolved(progress, [code], quizCodes))
-      setRound({ stage: 'done', country: round.country })
+      const next = addSolved(progress, [code], quizCodes)
+      setProgress(next)
+      setRound({
+        stage: 'done',
+        country: round.country,
+        fullClear: next.clears > progress.clears ? next.clears : undefined,
+      })
       setDetails(round.country)
     } else {
       setRound({ ...round, wrongCode: code })
@@ -332,6 +337,9 @@ export default function App() {
           geography={atlas.geography}
           showNotes={exploring}
           correct={!exploring && round?.stage === 'done'}
+          fullClear={!exploring && round?.stage === 'done' && round.fullClear
+            ? { count: round.fullClear, total: quizCountries.length }
+            : undefined}
           onClose={closeResult}
           onNext={exploring ? undefined : selectRandom}
         />

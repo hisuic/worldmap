@@ -5,7 +5,8 @@ import { atlasUrl, normalizeCountryName, type Country, type FlaggedCountry } fro
 export type Round =
   | { stage: 'name'; country: FlaggedCountry; wrongName?: string }
   | { stage: 'map'; country: FlaggedCountry; wrongCode?: string }
-  | { stage: 'done'; country: FlaggedCountry }
+  // fullClear is the new clear count when this answer solved the last country.
+  | { stage: 'done'; country: FlaggedCountry; fullClear?: number }
   | { stage: 'revealed'; country: FlaggedCountry; nameSolved: boolean }
 
 type QuizPanelProps = {

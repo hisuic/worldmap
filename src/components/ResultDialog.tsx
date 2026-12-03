@@ -1,4 +1,4 @@
-import { Check, MapPin, MessageCircle, Shuffle, X } from 'lucide-react'
+import { Check, MapPin, MessageCircle, Shuffle, Trophy, X } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { atlasUrl, type AtlasGeography, type City, type Country } from '../atlas'
 import type { NotesCloseState } from './CountryNotes'
@@ -12,6 +12,7 @@ type ResultDialogProps = {
   onClose: () => void
   onNext?: () => void
   correct?: boolean
+  fullClear?: { count: number; total: number }
   showNotes?: boolean
 }
 
@@ -23,7 +24,15 @@ function CityName({ city }: { city: City }) {
   )
 }
 
-export function ResultDialog({ country, geography, onClose, onNext, correct = false, showNotes = false }: ResultDialogProps) {
+export function ResultDialog({
+  country,
+  geography,
+  onClose,
+  onNext,
+  correct = false,
+  fullClear,
+  showNotes = false,
+}: ResultDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [notesCloseState, setNotesCloseState] = useState<NotesCloseState>('idle')
   const { capital, cities, greeting, languageEn, languageTag } = country
@@ -63,6 +72,11 @@ export function ResultDialog({ country, geography, onClose, onNext, correct = fa
           )}
           <div>
             {correct && <p className="result-success answer-correct"><Check size={14} strokeWidth={3} aria-hidden="true" /> Correct!</p>}
+            {fullClear && (
+              <p className="result-clear">
+                <Trophy size={14} aria-hidden="true" /> All {fullClear.total} countries solved! Clears: {fullClear.count}
+              </p>
+            )}
             <h2 id="result-title">{country.nameEn}</h2>
           </div>
           <button
