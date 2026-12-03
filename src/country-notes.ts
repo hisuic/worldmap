@@ -28,6 +28,7 @@ const IMAGE_ID = /^[A-Za-z0-9_-]{1,64}$/
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
 
 let databaseConnection: Promise<IDBDatabase> | undefined
+const noteChanges = new EventTarget()
 
 function openNotesDatabase() {
   if (databaseConnection) return databaseConnection
@@ -89,6 +90,20 @@ function isEmptyNote(note: CountryNote | StoredCountryNote) {
   return !note.markdown.trim() && note.images.length === 0
 }
 
+// Calls the listener after notes are saved, deleted or imported in this page.
+export function subscribeToNoteChanges(listener: () => void) {
+  noteChanges.addEventListener('change', listener)
+  return () => noteChanges.removeEventListener('change', listener)
+}
+
+// Empty notes are deleted, so every stored note has content.
+export async function listNotedPlaces(): Promise<string[]> {
+  const database = await openNotesDatabase()
+  const store = database.transaction(NOTES_STORE, 'readonly').objectStore(NOTES_STORE)
+  const codes = await requestResult(store.getAllKeys())
+  return codes.filter((code): code is string => typeof code === 'string')
+}
+
 export async function getCountryNote(code: string): Promise<CountryNote | undefined> {
   const database = await openNotesDatabase()
   const store = database.transaction(NOTES_STORE, 'readonly').objectStore(NOTES_STORE)
@@ -129,6 +144,7 @@ export async function saveCountryNote({ code, markdown, images }: CountryNote): 
     store.put(note)
   }
   await transactionFinished(transaction)
+  noteChanges.dispatchEvent(new Event('change'))
 }
 
 function detectImageType(bytes: Uint8Array): NoteImageType | undefined {
@@ -301,5 +317,6 @@ export async function importAppBackup(file: File): Promise<BackupSettings & { im
   }
 
   await transactionFinished(transaction)
+  if (imported) noteChanges.dispatchEvent(new Event('change'))
   return { imported, skipped, ...settings }
 }
