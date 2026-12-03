@@ -21,6 +21,7 @@
   --map-water: #f2f2f2;
   --map-land: #858585;
   --map-solved: #494949;
+  --map-noted: #3a3a3a;
   --map-land-neutral: #b4b4b4;
   --map-boundary: #f2f2f2;
   --map-grid: #565656;
@@ -50,6 +51,7 @@
   --map-water: #171717;
   --map-land: #707070;
   --map-solved: #454545;
+  --map-noted: #b5b5b5;
   --map-land-neutral: #424242;
   --map-boundary: #202020;
   --map-grid: #9c9c9c;

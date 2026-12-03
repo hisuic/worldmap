@@ -39,6 +39,7 @@ type WorldMapProps = {
   // A new object moves the view to the place. maxScale keeps its surroundings in view.
   countryFocus?: { code: string; maxScale?: number }
   solvedCountryCodes?: ReadonlySet<string>
+  notedCountryCodes?: ReadonlySet<string>
   incorrectCountryId?: string | null
   correctCountryId?: string | null
 }
@@ -68,6 +69,8 @@ const smallCountryArea = 8
 const overviewMarkerArea = 2.5
 const markerHitRadius = 8
 const highlightedMarkerRadius = 4
+// Markers are dark in the light theme, so a ring rather than a color marks notes.
+const noteRingGap = 2
 const worldGrid = geoGraticule().step([30, 30])()
 const englishList = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' })
 
@@ -337,6 +340,7 @@ export function WorldMap({
   onSelectCountry,
   countryFocus,
   solvedCountryCodes,
+  notedCountryCodes,
   incorrectCountryId,
   correctCountryId,
 }: WorldMapProps) {
@@ -599,10 +603,11 @@ export function WorldMap({
             {drawTargets.map((target) => {
               const highlighted = target.code === highlightedCode
               const solved = solvedCountryCodes?.has(target.code) ?? false
+              const noted = notedCountryCodes?.has(target.code) ?? false
               const status = target.code === correctCountryId
                 ? ' is-correct'
                 : target.code === incorrectCountryId ? ' is-incorrect' : ''
-              const emphasized = interactive || highlighted || solved || status !== ''
+              const emphasized = interactive || highlighted || solved || noted || status !== ''
               const showMarker = showsCountryMarker(
                 target,
                 camera.scale,
@@ -613,7 +618,7 @@ export function WorldMap({
 
               return (
                 <g
-                  className={`world-map__target${interactive ? ' is-selectable' : ''}${highlighted ? ' is-highlighted' : ''}${solved ? ' is-solved' : ''}${status}`}
+                  className={`world-map__target${interactive ? ' is-selectable' : ''}${highlighted ? ' is-highlighted' : ''}${solved ? ' is-solved' : ''}${noted ? ' is-noted' : ''}${status}`}
                   key={target.code}
                   ref={(element) => {
                     if (element) targetElements.current.set(target.code, element)
@@ -624,7 +629,7 @@ export function WorldMap({
                   tabIndex={interactive ? (target.code === (focusedCode ?? defaultTarget?.code) ? 0 : -1) : undefined}
                   aria-label={interactive ? target.name : undefined}
                   aria-current={highlighted ? 'location' : undefined}
-                  aria-description={interactive && solved ? 'Solved' : undefined}
+                  aria-description={!interactive ? undefined : solved ? 'Solved' : noted ? 'Has notes' : undefined}
                   onFocus={interactive ? (event) => handleTargetFocus(event, target) : undefined}
                   onKeyDown={interactive ? (event) => handleTargetKey(event, target) : undefined}
                   onClick={interactive ? (event) => handleTargetClick(event, target) : undefined}
@@ -636,6 +641,7 @@ export function WorldMap({
                   {showMarker && (
                     <g transform={`translate(${target.anchor[0]} ${target.anchor[1]})`} aria-hidden="true">
                       <circle className="world-map__marker" r={markerRadius / camera.scale} />
+                      {noted && <circle className="world-map__note-ring" r={(markerRadius + noteRingGap) / camera.scale} />}
                       {interactive && <circle className="world-map__hit-area" r={markerHitRadius / camera.scale} />}
                     </g>
                   )}
