@@ -3,7 +3,7 @@ import {
   geoCentroid,
   geoDistance,
   geoGraticule,
-  geoNaturalEarth1,
+  geoMercator,
   geoPath,
   type GeoProjection,
 } from 'd3-geo'
@@ -94,11 +94,28 @@ function project(projection: GeoProjection, coordinates: readonly number[]) {
   return projection([coordinates[0], coordinates[1]])
 }
 
-function constrain(viewport: Viewport, { width, height }: Size): Viewport {
+function worldExtent({ width, height }: Size): Bounds {
+  const padding = width < 500 ? 7 : 18
+  const halfSize = Math.max(0, Math.min(width, height) / 2 - padding)
+  return [
+    [width / 2 - halfSize, height / 2 - halfSize],
+    [width / 2 + halfSize, height / 2 + halfSize],
+  ]
+}
+
+function constrainAxis(offset: number, screenSize: number, start: number, end: number, scale: number) {
+  const min = screenSize - end * scale
+  const max = -start * scale
+  return min > max ? (min + max) / 2 : Math.min(max, Math.max(min, offset))
+}
+
+function constrain(viewport: Viewport, size: Size): Viewport {
+  const [[left, top], [right, bottom]] = worldExtent(size)
+  const { scale } = viewport
   return {
-    scale: viewport.scale,
-    x: Math.min(0, Math.max(width * (1 - viewport.scale), viewport.x)),
-    y: Math.min(0, Math.max(height * (1 - viewport.scale), viewport.y)),
+    scale,
+    x: constrainAxis(viewport.x, size.width, left, right, scale),
+    y: constrainAxis(viewport.y, size.height, top, bottom, scale),
   }
 }
 
@@ -131,11 +148,8 @@ function pinchBetween(first: Point, second: Point): PinchGesture {
 function projectWorld(geography: AtlasGeography, countries: readonly Country[], size: Size) {
   if (size.width < 40 || size.height < 40 || !geography.features.length) return null
 
-  const padding = size.width < 500 ? 7 : 18
-  const projection = geoNaturalEarth1().precision(0.45).fitExtent(
-    [[padding, padding], [size.width - padding, size.height - padding]],
-    geography,
-  )
+  // Fit D3's clipped Web Mercator world, including its equal north and south limits.
+  const projection = geoMercator().precision(0.45).fitExtent(worldExtent(size), { type: 'Sphere' })
   const path = geoPath(projection)
   const countriesByCode = new Map(countries.map((country) => [country.code, country]))
   const targetsByCode = new Map<string, MapTarget>()
@@ -195,8 +209,10 @@ function fitCountry(geography: AtlasGeography, target: MapTarget, projection: Ge
     .flatMap((coordinates) => {
       const bounds = path.bounds({ type: 'Polygon', coordinates })
       const [[left, top], [right, bottom]] = bounds
-      // A polygon that straddles the map seam can span both sides of the projection.
-      if (!Number.isFinite(left + top + right + bottom) || right - left >= seamWidth) return []
+      // Antarctica's mainland spans the clipped southern edge. Other seam-spanning
+      // polygons can include distant fragments on both sides of the map.
+      const crossesSeam = target.code !== 'aq' && right - left >= seamWidth
+      if (!Number.isFinite(left + top + right + bottom) || crossesSeam) return []
       return [{ bounds, distance: distanceFromBounds(target.anchor, bounds), area: (right - left) * (bottom - top) }]
     })
     .sort((a, b) => a.distance - b.distance || b.area - a.area)

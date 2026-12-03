@@ -6,6 +6,8 @@
 
 ## 地図と都市
 
+世界地図は Web メルカトル図法で描画し、南北とも緯度約85.05度までを表示します。詳細パネルの地図はランベルト正積方位図法で描画します。 [Web メルカトルの仕様](https://docs.ogc.org/is/17-083r4/17-083r4.pdf#page=119)
+
 国境線は Natural Earth の「Admin 0 – Countries」の 1:50m データを使用し、小国や島の一部には 1:10m データを使用しています。国境線は出典の実効支配に基づく描画を採用しています。縮尺による海岸線の省略や国境上の都市の位置により、マーカーが境界線の外に見える場合があります。 [Natural Earth 1:50m](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/) · [Natural Earth 1:10m](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/) · [利用条件（パブリックドメイン）](https://www.naturalearthdata.com/about/terms-of-use/)
 
 都市の位置と名称には、Natural Earth の「1:10m Populated Places」を使用しています。主要都市は主に人口順で選び、一部を知名度や地域性に基づいて調整しています。小国では町や地区も表示し、都市の位置を GeoNames で補っています。都市名は一部表記を調整しています。 [Natural Earth Populated Places](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/) · [GeoNames](https://www.geonames.org/) · [GeoNames CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
