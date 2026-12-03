@@ -92,6 +92,10 @@
   fill: var(--map-noted);
 }
 
+.world-map__target.is-noted:where(.is-selectable:hover, :focus-visible) .world-map__land {
+  fill: var(--map-hover);
+}
+
 .world-map__note-ring {
   fill: none;
   stroke: var(--map-noted);
