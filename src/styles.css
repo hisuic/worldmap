@@ -247,10 +247,6 @@ ol {
   background: var(--surface-hover);
 }
 
-.theme-toggle {
-  border-color: transparent;
-}
-
 @media (max-width: 850px) {
   .site-header {
     display: flex;

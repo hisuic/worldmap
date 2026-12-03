@@ -2,12 +2,11 @@ import { CircleX, Eye, Map, RotateCw, Trophy } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { hasFlag, loadAtlas, type Atlas, type Country, type FlaggedCountry } from './atlas'
 import type { ThemePreference } from './country-notes'
-import { BackupControls } from './components/BackupControls'
 import { ExploreTools } from './components/ExploreTools'
 import { FlagGallery } from './components/FlagGallery'
+import { OptionsMenu } from './components/OptionsMenu'
 import { QuizPanel, type Round } from './components/QuizPanel'
 import { ResultDialog } from './components/ResultDialog'
-import { ThemeToggle } from './components/ThemeToggle'
 import { WorldMap } from './components/WorldMap'
 import { useTheme } from './theme'
 
@@ -258,8 +257,14 @@ export default function App() {
               </span>
             </div>
           )}
-          <BackupControls solvedCountries={mastered} clears={progress.clears} theme={themePreference} onImport={applyBackup} />
-          <ThemeToggle theme={theme} onChange={setThemePreference} />
+          <OptionsMenu
+            theme={theme}
+            themePreference={themePreference}
+            onThemeChange={setThemePreference}
+            solvedCountries={mastered}
+            clears={progress.clears}
+            onImport={applyBackup}
+          />
         </div>
       </header>
 
