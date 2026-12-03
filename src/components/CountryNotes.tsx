@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm'
 import {
   createNoteImage,
   getCountryNote,
+  MAX_NOTE_IMAGE_BYTES,
   NoteStorageError,
   saveCountryNote,
   type CountryNote,
@@ -22,6 +23,7 @@ type Operation = 'attach' | 'save'
 type Notice = { message: string; error?: boolean }
 
 const attachmentScheme = 'attachment:'
+const imageSizeLimit = `${MAX_NOTE_IMAGE_BYTES / 1_000_000} MB`
 const markdownPlugins = [remarkGfm]
 const markdownComponents: Components = {
   img: ({ src, alt }) => src
@@ -31,7 +33,7 @@ const markdownComponents: Components = {
 
 function imageError(error: unknown) {
   if (error instanceof NoteStorageError) {
-    if (error.reason === 'image-too-large') return 'Each image must be 1 MB or smaller.'
+    if (error.reason === 'image-too-large') return `Each image must be ${imageSizeLimit} or smaller.`
     if (error.reason === 'invalid-image-type') return 'Choose a PNG, JPEG, GIF, or WebP image.'
   }
   return 'Could not attach the image. Try again.'
@@ -213,7 +215,7 @@ export function CountryNotes({ countryCode, onCloseStateChange }: CountryNotesPr
             <button className="button button-secondary" type="button" disabled={Boolean(operation)} onClick={() => imageInput.current?.click()}>
               <Paperclip size={14} aria-hidden="true" /> Attach images
             </button>
-            <p className="country-notes__hint">Paste or attach images up to 1 MB each.</p>
+            <p className="country-notes__hint">Paste or attach images up to {imageSizeLimit} each.</p>
           </div>
         </div>
       ) : note?.markdown.trim() ? (
