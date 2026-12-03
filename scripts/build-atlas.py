@@ -22,6 +22,7 @@ FLAG_ARCHIVE_URL = "https://registry.npmjs.org/flag-icons/-/flag-icons-7.6.0.tgz
 
 REGIONS = {
     "Africa": "アフリカ",
+    "Antarctica": "南極",
     "Asia": "アジア",
     "Europe": "ヨーロッパ",
     "North America": "北アメリカ",
@@ -43,6 +44,7 @@ COUNTRY_NAMES_EN = {
     "cn": "China",
     "cv": "Cabo Verde",
     "cz": "Czechia",
+    "mo": "Macao",
     "tl": "Timor-Leste",
     "tr": "Türkiye",
     "us": "United States",
@@ -75,12 +77,15 @@ LOCAL_NAME_COLUMNS = {
     "zh-Hans": "NAME_ZH",
     "zh-Hant": "NAME_ZHT",
 }
-EXPLORE_ONLY_CODES = {"gl"}
+EXPLORE_ONLY_CODES = {"aq", "gl", "hk", "mo", "somaliland"}
+CAPITAL_FREE_CODES = {"aq", "hk", "mo", "somaliland"}
+FLAGLESS_CODES = {"aq", "somaliland"}
+FEATURE_CODE_OVERRIDES = {"SOL": "somaliland"}
 # Keep additional coastline detail where a small territory or coastal capital
 # would otherwise be hard to place on its country map.
 DETAILED_GEOMETRY = {
     "bb", "bh", "bs", "cv", "cy", "dj", "fj", "fm", "gm", "gn", "il", "ki",
-    "km", "lb", "lr", "mc", "mh", "mv", "nr", "pt", "pw", "sc", "tv", "va", "vc",
+    "km", "lb", "lr", "mc", "mh", "mo", "mv", "nr", "pt", "pw", "sc", "tv", "va", "vc",
 }
 SQUARE_FLAGS = {"ch", "va"}
 
@@ -117,8 +122,6 @@ def languages_by_country():
                 "languageTag": tag,
                 "greeting": greeting,
             }
-    if len(languages.keys() - EXPLORE_ONLY_CODES) != 196 or not EXPLORE_ONLY_CODES.issubset(languages):
-        raise ValueError("The atlas must contain 196 quiz entries and all Explore-only regions.")
     return languages
 
 
@@ -126,7 +129,7 @@ def country_features(features, country_codes):
     by_code = {}
     for feature in features:
         properties = feature["properties"]
-        code = properties["ISO_A2_EH"].lower()
+        code = FEATURE_CODE_OVERRIDES.get(properties["ADM0_A3"], properties["ISO_A2_EH"].lower())
         if code not in country_codes:
             continue
         # Prefer the country itself where Natural Earth also assigns the
@@ -238,7 +241,9 @@ def build_places(code, places, overrides, local_names, language):
 
     explicit = overrides["capitals"].get(code)
     name_override = overrides["capitalBySourceName"].get(code)
-    if explicit:
+    if code in CAPITAL_FREE_CODES:
+        capital = None
+    elif explicit:
         capital = place_from_row(explicit)
     elif name_override:
         capital = label(by_name.pop(name_override))
@@ -253,6 +258,8 @@ def build_places(code, places, overrides, local_names, language):
 
     if code in overrides["citiesBySourceName"]:
         cities = [label(by_name[name]) for name in overrides["citiesBySourceName"][code]]
+    elif capital is None:
+        cities = []
     else:
         places_by_population = sorted(
             by_name.values(), key=lambda place: -place["properties"]["POP_MAX"]
@@ -293,32 +300,38 @@ def generate(cache, stage):
     world_50m = natural_earth(cache, "ne_50m_admin_0_countries")
     world_10m = natural_earth(cache, "ne_10m_admin_0_countries")
     languages = languages_by_country()
-    countries_low = country_features(world_50m, languages)
-    countries_high = country_features(world_10m, languages)
+    catalog_codes = languages.keys() | EXPLORE_ONLY_CODES
+    if len(catalog_codes - EXPLORE_ONLY_CODES) != 196:
+        raise ValueError("The atlas must contain 196 quiz entries.")
+    countries_low = country_features(world_50m, catalog_codes)
+    countries_high = country_features(world_10m, catalog_codes)
     place_features = natural_earth(cache, "ne_10m_populated_places")
     places = places_by_country(place_features, countries_high)
     overrides = read_json(SOURCE / "place-overrides.json")
     local_names = read_json(SOURCE / "wikidata-place-names.json")
     world = make_world(world_50m, countries_low, countries_high)
-    if {feature["id"] for feature in world if "id" in feature} != languages.keys():
-        raise ValueError("A quiz country is missing from the world map.")
+    if {feature["id"] for feature in world if "id" in feature} != catalog_codes:
+        raise ValueError("An atlas entry is missing from the world map.")
 
     countries = []
-    for code, phrases in sorted(languages.items()):
+    for code in sorted(catalog_codes):
+        phrases = languages.get(code, {})
         p = countries_high[code]["properties"]
         name = COUNTRY_NAMES.get(code, p["NAME_JA"])
         region = REGION_OVERRIDES.get(code) or REGIONS[p["CONTINENT"]]
-        capital, cities = build_places(code, places[code], overrides, local_names, phrases["languageTag"])
+        capital, cities = build_places(code, places[code], overrides, local_names, phrases.get("languageTag"))
         country = {
             "code": code,
             "name": name,
             "nameEn": COUNTRY_NAMES_EN.get(code, p["NAME_EN"]),
             "region": region,
-            "flag": f"atlas/flags/{code}.svg",
-            **phrases,
-            "capital": capital,
-            "cities": cities,
         }
+        if code not in FLAGLESS_CODES:
+            country["flag"] = f"atlas/flags/{code}.svg"
+        country.update(phrases)
+        if capital is not None:
+            country["capital"] = capital
+        country["cities"] = cities
         if code in EXPLORE_ONLY_CODES:
             country["exploreOnly"] = True
         for field, group in (
@@ -336,14 +349,14 @@ def generate(cache, stage):
     archive = download(cache, "worldmap-flag-icons.tgz", FLAG_ARCHIVE_URL)
     with tarfile.open(archive, "r:gz") as tar:
         (flags / "LICENSE.txt").write_bytes(tar.extractfile("package/LICENSE").read())
-        for code in languages:
+        for code in sorted(catalog_codes - FLAGLESS_CODES):
             aspect = "1x1" if code in SQUARE_FLAGS else "4x3"
             svg = tar.extractfile(f"package/flags/{aspect}/{code}.svg").read()
             (flags / f"{code}.svg").write_bytes(svg)
 
     write_json(stage / "countries.json", collection_rows(countries))
     write_json(stage / "world.json", '{"type":"FeatureCollection","features":' + collection_rows(world) + "}")
-    print(f"Generated {len(countries)} countries, {len(world)} map features, and {len(countries)} flags.")
+    print(f"Generated {len(countries)} atlas entries, {len(world)} map features, and {len(catalog_codes - FLAGLESS_CODES)} flags.")
 
 
 def main():

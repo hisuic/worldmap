@@ -2,7 +2,7 @@
 
 ## 収録範囲
 
-クイズは国連加盟国193か国、オブザーバー国家のバチカン（聖座）・パレスチナ、台湾の計196件を対象にしています。Explore ではグリーンランドも閲覧できます。地域分類は Natural Earth の大陸区分に基づきます。 [国連加盟国一覧](https://www.un.org/en/about-us/member-states) · [国連オブザーバー国家](https://www.un.org/en/about-us/non-member-states) · [台湾外交部の概要](https://ws.mofa.gov.tw/001/Upload/402/relfile/20/422/779bb0cb-5fcb-47eb-8e82-84ac0c39d61b.pdf#page=4)
+クイズは国連加盟国193か国、オブザーバー国家のバチカン（聖座）・パレスチナ、台湾の計196件を対象にしています。Explore ではグリーンランド、香港、マカオ、ソマリランド、南極も閲覧できます。地域分類は Natural Earth の大陸区分に基づきます。 [国連加盟国一覧](https://www.un.org/en/about-us/member-states) · [国連オブザーバー国家](https://www.un.org/en/about-us/non-member-states) · [台湾外交部の概要](https://ws.mofa.gov.tw/001/Upload/402/relfile/20/422/779bb0cb-5fcb-47eb-8e82-84ac0c39d61b.pdf#page=4)
 
 ## 地図と都市
 
@@ -16,9 +16,11 @@
 
 エルサレムについてはイスラエルとパレスチナの首都に関する立場を各国の詳細画面に記載しています。 [国連のパレスチナ問題に関する報告書](https://www.un.org/unispal/document/ceirpp-report-2sep2026/)
 
-## 国旗と挨拶
+香港とマカオの地区名は現地の公式地図で確認しています。 [香港地政総署](https://www.landsd.gov.hk/doc/en/mapping/ehkg/individual_PDF/3_Index_Content.pdf) · [マカオ政府観光局](https://content.macaotourism.gov.mo/uploads/mgto_brouchures/b12b4b80666e33f6fd92f64cba763eb67d2a675b.pdf#page=1)
 
-国旗のSVGは MIT ライセンスの flag-icons 7.6.0 を同梱しています。通常は 4:3 の版を使い、スイスとバチカンには正方形の版を使っています。アフガニスタンは同国の国連代表部が用いている三色旗を採用しています。 [flag-icons](https://github.com/lipis/flag-icons/tree/v7.6.0) · [同梱のライセンス全文](public/atlas/flags/LICENSE.txt) · [アフガニスタン国連代表部](https://afghanmission-un.org/wp-content/uploads/2026/09/AFG-Statement-UNSC-16-September-2026.pdf)
+## 旗と挨拶
+
+旗のSVGは MIT ライセンスの flag-icons 7.6.0 を同梱しています。通常は 4:3 の版を使い、スイスとバチカンには正方形の版を使っています。アフガニスタンは同国の国連代表部が用いている三色旗を採用しています。 [flag-icons](https://github.com/lipis/flag-icons/tree/v7.6.0) · [同梱のライセンス全文](public/atlas/flags/LICENSE.txt) · [アフガニスタン国連代表部](https://afghanmission-un.org/wp-content/uploads/2026/09/AFG-Statement-UNSC-16-September-2026.pdf)
 
 挨拶文は、それぞれの国の公用語、国語、または広く使われる言語のうち一つを選び、本アプリ用に作成しています。
 
