@@ -23,6 +23,7 @@ const LEGACY_BACKUP_FORMAT = 'worldmap-country-notes'
 const BACKUP_FORMAT = 'worldmap-backup'
 const BACKUP_VERSION = 1
 const COUNTRY_CODE = /^[a-z]{2}$/
+const ATLAS_REGION_CODE = /^ne-[1-9][0-9]{0,9}$/
 const IMAGE_ID = /^[A-Za-z0-9_-]{1,64}$/
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
 
@@ -102,7 +103,7 @@ export async function getCountryNote(code: string): Promise<CountryNote | undefi
 }
 
 export async function saveCountryNote({ code, markdown, images }: CountryNote): Promise<void> {
-  if (!isNoteCode(code)) throw new TypeError('Invalid country code.')
+  if (!isNoteCode(code)) throw new TypeError('Invalid atlas place code.')
 
   // WebKit can reject Blob values in IndexedDB, including Blobs created in memory.
   // Keeping the bytes in the note record preserves atomic writes on those browsers.
@@ -195,7 +196,8 @@ function isCountryCode(value: unknown): value is string {
 }
 
 function isNoteCode(value: unknown): value is string {
-  return value === 'somaliland' || isCountryCode(value)
+  return typeof value === 'string' &&
+    (value === 'somaliland' || COUNTRY_CODE.test(value) || ATLAS_REGION_CODE.test(value))
 }
 
 function decodeImage(value: unknown): StoredNoteImage {
