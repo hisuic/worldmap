@@ -206,6 +206,7 @@ export default function App() {
                 geography={atlas.geography}
                 countries={exploring ? countries : quizCountries}
                 interactive={exploring || round?.stage === 'map'}
+                showHoverNames={exploring}
                 onSelectCountry={selectLocation}
                 countryFocus={exploring ? countryFocus : undefined}
                 solvedCountryCodes={exploring ? undefined : mastered}

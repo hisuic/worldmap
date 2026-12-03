@@ -34,6 +34,7 @@ type WorldMapProps = {
   geography: AtlasGeography
   countries: readonly Country[]
   interactive?: boolean
+  showHoverNames?: boolean
   onSelectCountry: (code: string) => void
   countryFocus?: { code: string }
   solvedCountryCodes?: ReadonlySet<string>
@@ -318,6 +319,7 @@ export function WorldMap({
   geography,
   countries,
   interactive = false,
+  showHoverNames = false,
   onSelectCountry,
   countryFocus,
   solvedCountryCodes,
@@ -336,7 +338,6 @@ export function WorldMap({
   const suppressClick = useRef(false)
   const touchTap = useRef<{ pointerId: number; point: Point } | null>(null)
   const targetElements = useRef(new Map<string, SVGGElement>())
-  const titleId = useId()
   const instructionId = useId()
 
   const map = useMemo(() => projectWorld(geography, countries, size), [geography, countries, size])
@@ -550,7 +551,7 @@ export function WorldMap({
           className={`world-map__drawing${isZoomed ? ' is-zoomed' : ''}${panning ? ' is-panning' : ''}`}
           viewBox={`0 0 ${size.width} ${size.height}`}
           role={interactive ? 'group' : 'img'}
-          aria-labelledby={titleId}
+          aria-label="World map"
           aria-describedby={interactive ? instructionId : undefined}
           onPointerDown={startGesture}
           onPointerMove={moveGesture}
@@ -564,7 +565,7 @@ export function WorldMap({
             if (event.target === event.currentTarget) endGesture(event)
           }}
         >
-          <title id={titleId}>World map</title>
+          {!showHoverNames && <title>World map</title>}
           {interactive && (
             <desc id={instructionId}>Use the arrow keys to move between places. Press Enter to select.</desc>
           )}
@@ -608,6 +609,7 @@ export function WorldMap({
                   onKeyDown={interactive ? (event) => handleTargetKey(event, target) : undefined}
                   onClick={interactive ? (event) => handleTargetClick(event, target) : undefined}
                 >
+                  {showHoverNames && <title>{target.name}</title>}
                   {target.paths.map((shape, index) => (
                     <path className="world-map__land" key={index} d={shape} />
                   ))}
