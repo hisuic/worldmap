@@ -13,18 +13,20 @@ export type Country = {
   name: string
   nameEn: string
   region: string
-  flag: string
-  language: string
-  languageEn: string
-  languageTag: string
-  greeting: string
-  capital: City
+  flag?: string
+  language?: string
+  languageEn?: string
+  languageTag?: string
+  greeting?: string
+  capital?: City
   capitalLabel?: string
   capitalLabelEn?: string
   capitalNote?: string
   capitalNoteEn?: string
   cities: City[]
 }
+
+export type FlaggedCountry = Country & { flag: string }
 
 export type AtlasGeography = FeatureCollection<
   Polygon | MultiPolygon,
@@ -38,6 +40,10 @@ export type Atlas = {
 
 export function atlasUrl(path: string) {
   return `${import.meta.env.BASE_URL}${path}`
+}
+
+export function hasFlag(country: Country): country is FlaggedCountry {
+  return Boolean(country.flag)
 }
 
 export function normalizeCountryName(name: string) {

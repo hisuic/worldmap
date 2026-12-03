@@ -1,11 +1,11 @@
 import { Check, CircleCheck, CircleX, Flag, Search } from 'lucide-react'
 import { useState } from 'react'
-import { atlasUrl, normalizeCountryName, type Country } from '../atlas'
+import { atlasUrl, normalizeCountryName, type Country, type FlaggedCountry } from '../atlas'
 
 export type Round =
-  | { stage: 'name'; country: Country; wrongName?: string }
-  | { stage: 'map'; country: Country; wrongCode?: string }
-  | { stage: 'done'; country: Country }
+  | { stage: 'name'; country: FlaggedCountry; wrongName?: string }
+  | { stage: 'map'; country: FlaggedCountry; wrongCode?: string }
+  | { stage: 'done'; country: FlaggedCountry }
 
 type QuizPanelProps = {
   countries: Country[]

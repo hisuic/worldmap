@@ -1,6 +1,6 @@
 import { CircleX, Map, RotateCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { loadAtlas, type Atlas, type Country } from './atlas'
+import { hasFlag, loadAtlas, type Atlas, type Country, type FlaggedCountry } from './atlas'
 import type { ThemePreference } from './country-notes'
 import { BackupControls } from './components/BackupControls'
 import { ExploreTools } from './components/ExploreTools'
@@ -100,7 +100,7 @@ export default function App() {
   }, [themePreference])
 
   const countries = atlas?.countries ?? noCountries
-  const quizCountries = useMemo(() => countries.filter((country) => !country.exploreOnly), [countries])
+  const quizCountries = useMemo(() => countries.filter((country) => !country.exploreOnly).filter(hasFlag), [countries])
   const completedCount = quizCountries.filter((country) => mastered.has(country.code)).length
   const exploring = mode === 'explore'
 
@@ -109,7 +109,7 @@ export default function App() {
     if (theme !== undefined) setThemePreference(theme)
   }
 
-  function selectFlag(country: Country) {
+  function selectFlag(country: FlaggedCountry) {
     setDetails(null)
     setRound({ stage: 'name', country })
     focusElement('quiz-title')

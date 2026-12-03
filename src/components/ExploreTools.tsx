@@ -84,13 +84,13 @@ export function ExploreTools({ countries, selectedCode, onSelect }: ExploreTools
             <input
               type="search"
               role="combobox"
-              aria-label="Find a country"
+              aria-label="Find a place"
               aria-autocomplete="list"
               aria-expanded={resultsOpen}
               aria-controls={resultsOpen ? listId : undefined}
               aria-activedescendant={activeId}
               autoComplete="off"
-              placeholder="Find a country"
+              placeholder="Find a place"
               value={query}
               onFocus={(event) => {
                 setFlagsOpen(false)
@@ -109,7 +109,7 @@ export function ExploreTools({ countries, selectedCode, onSelect }: ExploreTools
           </label>
           {resultsOpen && (
             <div className="explore-results">
-              <ul id={listId} role="listbox" aria-label="Countries">
+              <ul id={listId} role="listbox" aria-label="Places">
                 {matches.map((country, index) => (
                   <li
                     id={`${listId}-${country.code}`}
@@ -123,7 +123,7 @@ export function ExploreTools({ countries, selectedCode, onSelect }: ExploreTools
                   </li>
                 ))}
               </ul>
-              {matches.length === 0 && <p className="empty-choices" role="status">No countries found.</p>}
+              {matches.length === 0 && <p className="empty-choices" role="status">No places found.</p>}
             </div>
           )}
         </div>

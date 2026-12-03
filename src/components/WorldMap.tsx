@@ -160,7 +160,8 @@ function projectWorld(geography: AtlasGeography, countries: readonly Country[], 
       continue
     }
 
-    const anchor = project(projection, country.capital.coordinates) ?? path.centroid(feature)
+    const capitalPoint = country.capital && project(projection, country.capital.coordinates)
+    const anchor = capitalPoint ?? path.centroid(feature)
     targetsByCode.set(country.code, {
       code: country.code,
       name: country.nameEn,
@@ -263,12 +264,19 @@ function showsCountryMarker(target: MapTarget, scale: number, areaLimit: number,
     (target.code === highlightedCode && target.area < overviewMarkerArea)
 }
 
-function nearestMarker(targets: MapTarget[], point: DOMPoint, scale: number, fallback: MapTarget, highlightedCode?: string) {
+function nearestMapTarget(
+  targets: MapTarget[],
+  point: DOMPoint,
+  scale: number,
+  fallback: MapTarget,
+  landCode: string | null | undefined,
+  highlightedCode?: string,
+) {
   let closest = fallback
   let bestDistance = markerHitRadius / scale
 
   for (const target of targets) {
-    if (!showsCountryMarker(target, scale, smallCountryArea, highlightedCode)) continue
+    if (target.code !== landCode && !showsCountryMarker(target, scale, smallCountryArea, highlightedCode)) continue
 
     const distance = Math.hypot(target.anchor[0] - point.x, target.anchor[1] - point.y)
     if (distance < bestDistance) {
@@ -472,14 +480,17 @@ export function WorldMap({
     }
     if (suppressClick.current || !map) return
 
-    // Hit areas can overlap in small regions, so select the visible marker nearest the pointer.
     const matrix = event.target instanceof SVGCircleElement ? event.currentTarget.getScreenCTM() : null
+    // A marker's transparent hit area can cover its neighbors' land or markers.
+    const land = matrix && document.elementsFromPoint(event.clientX, event.clientY)
+      .find((element) => element.matches('.world-map__target > .world-map__land'))
     const selected = matrix
-      ? nearestMarker(
+      ? nearestMapTarget(
         map.targets,
         new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse()),
         camera.scale,
         target,
+        land ? land.parentElement?.getAttribute('data-country-code') : undefined,
         countryFocus?.code,
       )
       : target
@@ -644,11 +655,13 @@ function labelCities(points: LabeledPoint[], size: Size) {
 function projectCountry(geography: AtlasGeography, country: Country, size: Size) {
   if (size.width < 48 || size.height < 48) return null
 
-  const cities = [country.capital, ...country.cities]
+  const { capital } = country
+  const cities = capital ? [capital, ...country.cities] : country.cities
+  const capitalCoordinates = capital?.coordinates
   const focusDegrees = cityRegionDegrees[country.code]
-  const focusRadius = focusDegrees ? Math.max(
+  const focusRadius = capitalCoordinates && focusDegrees ? Math.max(
     focusDegrees * Math.PI / 180,
-    ...cities.map((city) => geoDistance(country.capital.coordinates, city.coordinates)),
+    ...cities.map((city) => geoDistance(capitalCoordinates, city.coordinates)),
   ) : 0
   const collection: AtlasGeography = {
     type: 'FeatureCollection',
@@ -656,12 +669,12 @@ function projectCountry(geography: AtlasGeography, country: Country, size: Size)
   }
   if (!collection.features.length) return null
 
-  if (focusRadius) {
+  if (capitalCoordinates && focusRadius) {
     collection.features = collection.features.map((feature) => {
       if (feature.geometry.type !== 'MultiPolygon') return feature
 
       const coordinates = feature.geometry.coordinates.filter((polygon) =>
-        geoDistance(country.capital.coordinates, geoCentroid({ type: 'Polygon', coordinates: polygon })) < focusRadius,
+        geoDistance(capitalCoordinates, geoCentroid({ type: 'Polygon', coordinates: polygon })) < focusRadius,
       )
 
       return coordinates.length
@@ -670,14 +683,14 @@ function projectCountry(geography: AtlasGeography, country: Country, size: Size)
     })
   }
 
-  const extent: FeatureCollection = {
+  const extent: FeatureCollection = cities.length ? {
     type: 'FeatureCollection',
     features: [...collection.features, {
       type: 'Feature',
       properties: null,
       geometry: { type: 'MultiPoint', coordinates: cities.map((city) => city.coordinates) },
     }],
-  }
+  } : collection
   const [longitude, latitude] = geoCentroid(collection)
   const projection = geoAzimuthalEqualArea().rotate([-longitude, -latitude]).fitExtent(
     [[24, 20], [size.width - 24, size.height - 20]],
@@ -686,9 +699,9 @@ function projectCountry(geography: AtlasGeography, country: Country, size: Size)
   const path = geoPath(projection)
   const points: LabeledPoint[] = []
 
-  for (const [index, city] of cities.entries()) {
+  for (const city of cities) {
     const point = project(projection, city.coordinates)
-    if (point) points.push({ name: city.nameEn, point, capital: index === 0 })
+    if (point) points.push({ name: city.nameEn, point, capital: city === capital })
   }
 
   return {
@@ -703,8 +716,14 @@ export function CountryMap({ country, geography }: { country: Country; geography
   const titleId = useId()
   const descriptionId = useId()
   const map = useMemo(() => projectCountry(geography, country, size), [geography, country, size])
+  const { capital } = country
   const capitalRole = (country.capitalLabelEn ?? 'Capital').toLowerCase()
   const cityNames = englishList.format(country.cities.map(({ nameEn }) => nameEn))
+  const description = [
+    map?.regional && 'Showing the region around the featured cities.',
+    capital && `${capital.nameEn} is the ${capitalRole}.`,
+    cityNames && `${capital ? 'Other cities' : 'Places'} on the map include ${cityNames}.`,
+  ].filter(Boolean).join(' ')
 
   return (
     <div ref={container} className="country-map">
@@ -713,14 +732,10 @@ export function CountryMap({ country, geography }: { country: Country; geography
           viewBox={`0 0 ${size.width} ${size.height}`}
           role="img"
           aria-labelledby={titleId}
-          aria-describedby={descriptionId}
+          aria-describedby={description ? descriptionId : undefined}
         >
           <title id={titleId}>{country.nameEn} map</title>
-          <desc id={descriptionId}>
-            {map.regional && 'Showing the region around the featured cities. '}
-            {`${country.capital.nameEn} is the ${capitalRole}.`}
-            {cityNames && ` Other cities on the map include ${cityNames}.`}
-          </desc>
+          {description && <desc id={descriptionId}>{description}</desc>}
           <path className="country-map__land" d={map.shape} />
           {map.cities.map(({ name, point: [x, y], capital, label, leader }) => (
             <g className={capital ? 'country-map__capital' : 'country-map__city'} key={name}>

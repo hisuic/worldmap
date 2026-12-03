@@ -1,6 +1,6 @@
 import { Check, Shuffle } from 'lucide-react'
 import { useState } from 'react'
-import { atlasUrl, type Country } from '../atlas'
+import { atlasUrl, hasFlag, type Country, type FlaggedCountry } from '../atlas'
 
 const regions = [
   { key: 'all', label: 'All' },
@@ -15,7 +15,7 @@ const regions = [
 type FlagGalleryProps = {
   countries: Country[]
   selectedCode?: string
-  onSelect: (country: Country) => void
+  onSelect: (country: FlaggedCountry) => void
 } & (
   | { mastered: ReadonlySet<string>; onRandom: () => void }
   | { mastered?: never; onRandom?: never }
@@ -23,7 +23,7 @@ type FlagGalleryProps = {
 
 export function FlagGallery({ countries, mastered, selectedCode, onSelect, onRandom }: FlagGalleryProps) {
   const [region, setRegion] = useState('all')
-  const visible = countries.filter((country) => region === 'all' || country.region === region)
+  const visible = countries.filter(hasFlag).filter((country) => region === 'all' || country.region === region)
 
   return (
     <section className="gallery" id="flag-gallery" aria-labelledby="flags-title">

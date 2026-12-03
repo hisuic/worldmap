@@ -102,7 +102,7 @@ export async function getCountryNote(code: string): Promise<CountryNote | undefi
 }
 
 export async function saveCountryNote({ code, markdown, images }: CountryNote): Promise<void> {
-  if (!isCountryCode(code)) throw new TypeError('Invalid country code.')
+  if (!isNoteCode(code)) throw new TypeError('Invalid country code.')
 
   // WebKit can reject Blob values in IndexedDB, including Blobs created in memory.
   // Keeping the bytes in the note record preserves atomic writes on those browsers.
@@ -194,6 +194,10 @@ function isCountryCode(value: unknown): value is string {
   return typeof value === 'string' && COUNTRY_CODE.test(value)
 }
 
+function isNoteCode(value: unknown): value is string {
+  return value === 'somaliland' || isCountryCode(value)
+}
+
 function decodeImage(value: unknown): StoredNoteImage {
   if (!isObject(value)) throw new NoteStorageError('invalid-backup')
   const { id, name, type, data } = value
@@ -248,7 +252,7 @@ function parseBackup(text: string): BackupSettings & { notes: StoredCountryNote[
   const notes = backup.notes.map((value: unknown) => {
     if (!isObject(value)) throw new NoteStorageError('invalid-backup')
     const { code, markdown, images } = value
-    if (!isCountryCode(code) || countryCodes.has(code) ||
+    if (!isNoteCode(code) || countryCodes.has(code) ||
         typeof markdown !== 'string' || !Array.isArray(images)) {
       throw new NoteStorageError('invalid-backup')
     }
