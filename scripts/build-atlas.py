@@ -81,8 +81,64 @@ LOCAL_NAME_COLUMNS = {
 }
 EXPLORE_ONLY_CODES = {"aq", "gl", "hk", "mo", "somaliland"}
 CAPITAL_FREE_CODES = {"aq", "hk", "mo", "somaliland"}
-FLAGLESS_CODES = {"aq", "somaliland"}
+FLAGLESS_CODES = {"aq"}
 FEATURE_CODE_OVERRIDES = {"SOL": "somaliland"}
+# Natural Earth's ISO fields sometimes assign one sovereign code to several
+# regions. Use the administrative code to select each regional flag.
+REGION_FLAG_ASSETS = {
+    "ABW": "aw",
+    "AIA": "ai",
+    "ALD": "ax",
+    "ASM": "as",
+    "ATC": "au",
+    "ATF": "tf",
+    "BLM": "fr",
+    "BMU": "bm",
+    "COK": "ck",
+    "CUW": "cw",
+    "CYM": "ky",
+    "FLK": "fk",
+    "FRO": "fo",
+    "GGY": "gg",
+    "GUM": "gu",
+    "HMD": "au",
+    "IMN": "im",
+    "JEY": "je",
+    "KOS": "xk",
+    "MAF": "fr",
+    "MNP": "mp",
+    "MSR": "ms",
+    "NCL": "nc",
+    "NFK": "nf",
+    "NIU": "nu",
+    "PCN": "pn",
+    "PRI": "pr",
+    "PYF": "pf",
+    "SAH": "eh",
+    "SGS": "gs",
+    "SHN": "sh-hl",
+    "SPM": "fr",
+    "SXM": "sx",
+    "TCA": "tc",
+    "VGB": "vg",
+    "VIR": "vi",
+    "WLF": "fr",
+}
+SUPPLEMENTAL_FLAGS_BY_ADMIN = {
+    "CYN": "northern-cyprus",
+    "IOT": "british-indian-ocean-territory",
+    "SOL": "somaliland",
+}
+REGION_FLAG_LABELS = {
+    "ATC": "Flag of Australia",
+    "BLM": "Flag of France",
+    "HMD": "Flag of Australia",
+    "MAF": "Flag of France",
+    "NCL": "Kanak flag",
+    "SAH": "Sahrawi flag",
+    "SPM": "Flag of France",
+    "WLF": "Flag of France",
+}
 # Keep additional coastline detail where a small territory or coastal capital
 # would otherwise be hard to place on its country map.
 DETAILED_GEOMETRY = {
@@ -170,7 +226,7 @@ def region_entry(code, feature):
     properties = feature["properties"]
     english = source_name(properties, ("NAME_EN", "ADMIN", "NAME"), "Unnamed region")
     japanese = source_name(properties, ("NAME_JA",), english)
-    return {
+    entry = {
         "code": code,
         "name": COUNTRY_NAMES.get(code, japanese),
         "nameEn": COUNTRY_NAMES_EN.get(code, english),
@@ -178,6 +234,13 @@ def region_entry(code, feature):
         "cities": [],
         "exploreOnly": True,
     }
+    admin = properties["ADM0_A3"]
+    flag_asset = SUPPLEMENTAL_FLAGS_BY_ADMIN.get(admin) or REGION_FLAG_ASSETS.get(admin)
+    if flag_asset:
+        entry["flag"] = f"atlas/flags/{flag_asset}.svg"
+        if admin in REGION_FLAG_LABELS:
+            entry["flagLabel"] = REGION_FLAG_LABELS[admin]
+    return entry
 
 
 def coordinate(value):
@@ -368,7 +431,8 @@ def generate(cache, stage):
             "region": region,
         }
         if code not in FLAGLESS_CODES:
-            country["flag"] = f"atlas/flags/{code}.svg"
+            flag_asset = SUPPLEMENTAL_FLAGS_BY_ADMIN.get(p["ADM0_A3"], code)
+            country["flag"] = f"atlas/flags/{flag_asset}.svg"
         country.update(phrases)
         if capital is not None:
             country["capital"] = capital
@@ -388,19 +452,29 @@ def generate(cache, stage):
     countries.extend(region_entry(code, feature) for code, feature in regions.items())
     countries.sort(key=lambda entry: entry["code"])
 
+    flagged_entries = [entry for entry in countries if "flag" in entry]
+    flag_assets = {Path(entry["flag"]).stem for entry in flagged_entries}
+    supplemental_assets = set(SUPPLEMENTAL_FLAGS_BY_ADMIN.values())
     flags = stage / "flags"
     flags.mkdir()
     archive = download(cache, "worldmap-flag-icons.tgz", FLAG_ARCHIVE_URL)
     with tarfile.open(archive, "r:gz") as tar:
         (flags / "LICENSE.txt").write_bytes(tar.extractfile("package/LICENSE").read())
-        for code in sorted(catalog_codes - FLAGLESS_CODES):
-            aspect = "1x1" if code in SQUARE_FLAGS else "4x3"
-            svg = tar.extractfile(f"package/flags/{aspect}/{code}.svg").read()
-            (flags / f"{code}.svg").write_bytes(svg)
+        for asset in sorted(flag_assets):
+            filename = f"{asset}.svg"
+            if asset in supplemental_assets:
+                shutil.copyfile(SOURCE / "flag-assets" / filename, flags / filename)
+                continue
+            aspect = "1x1" if asset in SQUARE_FLAGS else "4x3"
+            svg = tar.extractfile(f"package/flags/{aspect}/{filename}").read()
+            (flags / filename).write_bytes(svg)
 
     write_json(stage / "countries.json", collection_rows(countries))
     write_json(stage / "world.json", '{"type":"FeatureCollection","features":' + collection_rows(world) + "}")
-    print(f"Generated {len(countries)} atlas entries, {len(world)} map features, and {len(catalog_codes - FLAGLESS_CODES)} flags.")
+    print(
+        f"Generated {len(countries)} atlas entries, {len(world)} map features, "
+        f"and {len(flagged_entries)} flags ({len(flag_assets)} SVGs)."
+    )
 
 
 def main():

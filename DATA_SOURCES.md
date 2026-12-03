@@ -22,7 +22,15 @@
 
 ## 旗と挨拶
 
-旗のSVGは MIT ライセンスの flag-icons 7.6.0 を同梱しています。通常は 4:3 の版を使い、スイスとバチカンには正方形の版を使っています。アフガニスタンは同国の国連代表部が用いている三色旗を採用しています。 [flag-icons](https://github.com/lipis/flag-icons/tree/v7.6.0) · [同梱のライセンス全文](public/atlas/flags/LICENSE.txt) · [アフガニスタン国連代表部](https://afghanmission-un.org/wp-content/uploads/2026/09/AFG-Statement-UNSC-16-September-2026.pdf)
+旗のSVGは主に MIT ライセンスの flag-icons 7.6.0 を同梱しています。通常は 4:3 の版を使い、スイスとバチカンには正方形の版を使っています。アフガニスタンは同国の国連代表部が用いている三色旗を採用しています。 [flag-icons](https://github.com/lipis/flag-icons/tree/v7.6.0) · [同梱のライセンス全文](public/atlas/flags/LICENSE.txt) · [アフガニスタン国連代表部](https://afghanmission-un.org/wp-content/uploads/2026/09/AFG-Statement-UNSC-16-September-2026.pdf)
+
+Explore には地域の旗や現地で使われる国旗を収録しています。ニューカレドニアには現地で掲揚されるカナク旗、西サハラにはサハラ・アラブ民主共和国が用いる旗を表示しています。サン・マルタン、サン・バルテルミー、サンピエール・ミクロン、ウォリス・フツナにはフランスの旗を、ハード島とマクドナルド諸島、アシュモア・カルティエ諸島にはオーストラリアの旗を表示しています。 [ニューカレドニア政府報告書](https://www.nouvelle-caledonie.gouv.fr/contenu/telechargement/10909/94996/file/Rapport%2BCMI%2B-%2BBilan%2Bde%2Bl%27accord%2Bde%2BNoum%C3%A9a.pdf#page=65) · [パンアフリカ議会](https://pap.au.int/en/member-states/sahrawi) · [サン・マルタンの地域旗事業](https://www.mysaintmartinflag.com/en) · [オーストラリア政府の外部領土の旗](https://www.pmc.gov.au/resources/australian-symbols-booklet/state-and-territory-symbols/symbols-other-territories-australia)
+
+補足の旗のSVGの出典とライセンスは、アプリのクレジットから確認できます。 [クレジット](public/atlas/credits.txt)
+
+- ソマリランドの旗。 [政府の旗の説明](https://www.govsomaliland.org/uploads/files/2025/09/2025-09-26-08-14-20-9125-1758917660.pdf#page=8) · [SVGの出典](https://commons.wikimedia.org/wiki/File:Flag_of_Somaliland.svg)
+- 北キプロスの旗。 [旗法](https://cb.gov.ct.tr/tr/cumhurba%C5%9Fkanli%C4%9Fi/resmi_semboller) · [SVGの出典](https://commons.wikimedia.org/wiki/File:Flag_of_the_Turkish_Republic_of_Northern_Cyprus.svg)
+- 英国インド洋地域の旗は2025年の改定版です。 [地域当局の案内](https://www.biot.gov.io/governance/flag-and-crest/) · [SVGの出典（CC0）](https://commons.wikimedia.org/wiki/File:Flag_of_the_British_Indian_Ocean_Territory_2025.svg)
 
 挨拶文は、それぞれの国の公用語、国語、または広く使われる言語のうち一つを選び、本アプリ用に作成しています。
 
