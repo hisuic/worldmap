@@ -1,4 +1,4 @@
-import { CircleX, Eye, Map, RotateCw } from 'lucide-react'
+import { CircleX, Eye, Map, RotateCw, Trophy } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { hasFlag, loadAtlas, type Atlas, type Country, type FlaggedCountry } from './atlas'
 import type { ThemePreference } from './country-notes'
@@ -11,10 +11,13 @@ import { ThemeToggle } from './components/ThemeToggle'
 import { WorldMap } from './components/WorldMap'
 
 const masteredKey = 'worldmap.mastered'
+const clearsKey = 'worldmap.clears'
 const themeKey = 'worldmap.theme'
 const noCountries: Country[] = []
 // A revealed answer is zoomed in, but its surrounding region stays in view.
 const revealZoom = 5.6
+
+type QuizProgress = { solved: ReadonlySet<string>; clears: number }
 
 function readMastered(): Set<string> {
   try {
@@ -26,6 +29,29 @@ function readMastered(): Set<string> {
     // The quiz also works if the browser blocks storage.
   }
   return new Set()
+}
+
+function readClears() {
+  try {
+    const saved = Number(localStorage.getItem(clearsKey))
+    if (Number.isSafeInteger(saved) && saved > 0) return saved
+  } catch {
+    // Clears are still counted for the current session.
+  }
+  return 0
+}
+
+function readProgress(): QuizProgress {
+  return { solved: readMastered(), clears: readClears() }
+}
+
+// Solving every quiz country counts as a clear and starts the solved count again.
+function addSolved(progress: QuizProgress, codes: Iterable<string>, quizCodes: readonly string[]): QuizProgress {
+  const solved = new Set([...progress.solved, ...codes])
+  if (quizCodes.length > 0 && quizCodes.every((code) => solved.has(code))) {
+    return { solved: new Set(), clears: progress.clears + 1 }
+  }
+  return solved.size === progress.solved.size ? progress : { ...progress, solved }
 }
 
 function readThemePreference(): ThemePreference {
@@ -60,7 +86,7 @@ export default function App() {
   const [atlas, setAtlas] = useState<Atlas | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const [mastered, setMastered] = useState(readMastered)
+  const [progress, setProgress] = useState(readProgress)
   const [themePreference, setThemePreference] = useState(readThemePreference)
   const [mode, setMode] = useState<'quiz' | 'explore'>('explore')
   const [countryFocus, setCountryFocus] = useState<{ code: string }>()
@@ -86,11 +112,12 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(masteredKey, JSON.stringify([...mastered]))
+      localStorage.setItem(masteredKey, JSON.stringify([...progress.solved]))
+      localStorage.setItem(clearsKey, String(progress.clears))
     } catch {
       // Storage restrictions do not affect the current session.
     }
-  }, [mastered])
+  }, [progress])
 
   useEffect(() => {
     try {
@@ -103,6 +130,8 @@ export default function App() {
 
   const countries = atlas?.countries ?? noCountries
   const quizCountries = useMemo(() => countries.filter((country) => !country.exploreOnly).filter(hasFlag), [countries])
+  const quizCodes = useMemo(() => quizCountries.map((country) => country.code), [quizCountries])
+  const mastered = progress.solved
   const completedCount = quizCountries.filter((country) => mastered.has(country.code)).length
   const revealFocus = useMemo(
     () => round?.stage === 'revealed' ? { code: round.country.code, maxScale: revealZoom } : undefined,
@@ -110,8 +139,13 @@ export default function App() {
   )
   const exploring = mode === 'explore'
 
+  useEffect(() => {
+    // Progress saved before clears were counted can already include every country.
+    setProgress((current) => addSolved(current, [], quizCodes))
+  }, [quizCodes])
+
   function applyBackup({ solvedCountries, theme }: { solvedCountries: string[]; theme?: ThemePreference }) {
-    if (solvedCountries.length) setMastered((previous) => new Set([...previous, ...solvedCountries]))
+    if (solvedCountries.length) setProgress((current) => addSolved(current, solvedCountries, quizCodes))
     if (theme !== undefined) setThemePreference(theme)
   }
 
@@ -149,7 +183,7 @@ export default function App() {
     if (round?.stage !== 'map') return
 
     if (round.country.code === code) {
-      setMastered((previous) => new Set(previous).add(code))
+      setProgress(addSolved(progress, [code], quizCodes))
       setRound({ stage: 'done', country: round.country })
       setDetails(round.country)
     } else {
@@ -202,6 +236,10 @@ export default function App() {
             <div className="progress-summary">
               <span><span className="progress-label">Solved </span><strong>{completedCount}</strong> / {quizCountries.length}</span>
               <progress max={quizCountries.length} value={completedCount} aria-label="Countries solved" />
+              <span className="clear-count" title={`Times all ${quizCountries.length} countries were solved`}>
+                <Trophy size={15} aria-hidden="true" />
+                <span><span className="progress-label">Clears </span><strong>{progress.clears}</strong></span>
+              </span>
             </div>
           )}
           <BackupControls solvedCountries={mastered} theme={themePreference} onImport={applyBackup} />

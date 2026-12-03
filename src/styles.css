@@ -203,6 +203,12 @@ ol {
   color: var(--ink);
 }
 
+.clear-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .progress-summary progress {
   appearance: none;
   width: 60px;
