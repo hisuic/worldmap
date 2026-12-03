@@ -59,6 +59,7 @@ const initialViewport = { scale: 1, x: 0, y: 0 }
 const smallCountryArea = 8
 const overviewMarkerArea = 2.5
 const markerHitRadius = 8
+const highlightedMarkerRadius = 4
 const worldGrid = geoGraticule().step([30, 30])()
 const englishList = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' })
 
@@ -301,6 +302,15 @@ function nearestMapTarget(
     }
   }
 
+  // Touch coordinates can round two markers less than a pixel apart to the same point.
+  const highlighted = highlightedCode ? targets.find((target) => target.code === highlightedCode) : undefined
+  if (highlighted && closest !== highlighted && showsCountryMarker(highlighted, scale, smallCountryArea, highlightedCode)) {
+    const [x, y] = highlighted.anchor
+    const markersOverlap = Math.hypot(x - closest.anchor[0], y - closest.anchor[1]) * scale < 1
+    const hitHighlighted = Math.hypot(x - point.x, y - point.y) * scale <= highlightedMarkerRadius
+    if (markersOverlap && hitHighlighted) return highlighted
+  }
+
   return closest
 }
 
@@ -330,6 +340,13 @@ export function WorldMap({
   const instructionId = useId()
 
   const map = useMemo(() => projectWorld(geography, countries, size), [geography, countries, size])
+  const highlightedCode = countryFocus?.code
+  const drawTargets = useMemo(() => {
+    if (!map) return []
+    const highlighted = map.targets.find((target) => target.code === highlightedCode)
+    // Keep the highlighted marker visible where it overlaps a neighboring shape.
+    return highlighted ? [...map.targets.filter((target) => target !== highlighted), highlighted] : map.targets
+  }, [map, highlightedCode])
   const camera = constrain(viewport, size)
   const isZoomed = camera.scale > 1
   const zoomIn = zoomLevels.find((level) => level > camera.scale + zoomEpsilon)
@@ -549,7 +566,7 @@ export function WorldMap({
         >
           <title id={titleId}>World map</title>
           {interactive && (
-            <desc id={instructionId}>Use the arrow keys to move between countries. Press Enter to select.</desc>
+            <desc id={instructionId}>Use the arrow keys to move between places. Press Enter to select.</desc>
           )}
           <g transform={`translate(${camera.x} ${camera.y}) scale(${camera.scale})`}>
             <path className="world-map__grid" d={map.grid} aria-hidden="true" />
@@ -558,8 +575,8 @@ export function WorldMap({
                 <path className="world-map__land world-map__land--background" key={index} d={shape} />
               ))}
             </g>
-            {map.targets.map((target) => {
-              const highlighted = target.code === countryFocus?.code
+            {drawTargets.map((target) => {
+              const highlighted = target.code === highlightedCode
               const solved = solvedCountryCodes?.has(target.code) ?? false
               const status = target.code === correctCountryId
                 ? ' is-correct'
@@ -571,7 +588,7 @@ export function WorldMap({
                 emphasized ? smallCountryArea : overviewMarkerArea,
                 countryFocus?.code,
               )
-              const markerRadius = highlighted ? 4 : emphasized ? 2.3 : 1.55
+              const markerRadius = highlighted ? highlightedMarkerRadius : emphasized ? 2.3 : 1.55
 
               return (
                 <g
