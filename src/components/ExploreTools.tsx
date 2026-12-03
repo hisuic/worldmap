@@ -1,6 +1,6 @@
 import { Flag, Search } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import { normalizeCountryName, type Country } from '../atlas'
+import { normalizeCountryName, searchCountries, type Country } from '../atlas'
 import { FlagGallery } from './FlagGallery'
 
 type ExploreToolsProps = {
@@ -19,9 +19,7 @@ export function ExploreTools({ countries, selectedCode, onSelect }: ExploreTools
   const flagsId = useId()
   const searchTerm = normalizeCountryName(query.trim())
   const resultsOpen = searchOpen && searchTerm.length > 0
-  const matches = searchTerm
-    ? countries.filter((country) => normalizeCountryName(country.nameEn).startsWith(searchTerm))
-    : []
+  const matches = searchTerm ? searchCountries(countries, query) : []
   const activeCountry = resultsOpen ? matches[activeIndex] : undefined
   const activeId = activeCountry ? `${listId}-${activeCountry.code}` : undefined
 

@@ -1,6 +1,6 @@
 import { Check, CircleCheck, CircleX, Eye, Flag, Search } from 'lucide-react'
 import { useState } from 'react'
-import { atlasUrl, normalizeCountryName, type Country, type FlaggedCountry } from '../atlas'
+import { atlasUrl, searchCountries, type Country, type FlaggedCountry } from '../atlas'
 
 export type Round =
   | { stage: 'name'; country: FlaggedCountry; wrongName?: string }
@@ -29,8 +29,7 @@ function NameChoices({
   onName: (country: Country) => void
 }) {
   const [query, setQuery] = useState('')
-  const normalizedQuery = normalizeCountryName(query.trim())
-  const choices = countries.filter((country) => normalizeCountryName(country.nameEn).startsWith(normalizedQuery))
+  const choices = searchCountries(countries, query)
 
   return (
     <>
