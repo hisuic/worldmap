@@ -51,10 +51,28 @@ export function normalizeCountryName(name: string) {
   return name.normalize('NFKD').replace(/[\p{Mark}'’]/gu, '').toLowerCase()
 }
 
-// Countries whose English name starts with the query, in their given order.
+// Joining words in the middle of a name do not start a match.
+const joiningWords = new Set(['and', 'of', 'the'])
+
+// The name from the start of each word on: "North Korea" gives "north korea" and "korea".
+function nameFromEachWord(name: string) {
+  return [...name.matchAll(/[^\s'’-]+/gu)]
+    .filter(({ 0: word, index }) => index === 0 || !joiningWords.has(word.toLowerCase()))
+    .map(({ index }) => normalizeCountryName(name.slice(index)))
+}
+
+// Countries whose English name, or a later word in it, starts with the query.
+// Names that start with the query come first. Both groups keep their given order.
 export function searchCountries<T extends Country>(countries: readonly T[], query: string): T[] {
   const term = normalizeCountryName(query.trim())
-  return countries.filter((country) => normalizeCountryName(country.nameEn).startsWith(term))
+  const nameMatches: T[] = []
+  const wordMatches: T[] = []
+  for (const country of countries) {
+    const [name, ...laterWords] = nameFromEachWord(country.nameEn)
+    if (name.startsWith(term)) nameMatches.push(country)
+    else if (laterWords.some((rest) => rest.startsWith(term))) wordMatches.push(country)
+  }
+  return [...nameMatches, ...wordMatches]
 }
 
 async function readAtlasFile<T>(path: string, signal: AbortSignal): Promise<T> {
