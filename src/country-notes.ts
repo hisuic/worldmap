@@ -15,7 +15,7 @@ export class NoteStorageError extends Error {
   }
 }
 
-export const MAX_NOTE_IMAGE_BYTES = 1_000_000
+export const MAX_NOTE_IMAGE_BYTES = 3_000_000
 
 const DATABASE_NAME = 'worldmap-country-notes'
 const NOTES_STORE = 'notes'
