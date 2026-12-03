@@ -1,5 +1,5 @@
 import { CircleX, Map, RotateCw } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { loadAtlas, type Atlas, type Country } from './atlas'
 import type { ThemePreference } from './country-notes'
 import { BackupControls } from './components/BackupControls'
@@ -100,7 +100,8 @@ export default function App() {
   }, [themePreference])
 
   const countries = atlas?.countries ?? noCountries
-  const completedCount = countries.filter((country) => mastered.has(country.code)).length
+  const quizCountries = useMemo(() => countries.filter((country) => !country.exploreOnly), [countries])
+  const completedCount = quizCountries.filter((country) => mastered.has(country.code)).length
   const exploring = mode === 'explore'
 
   function applyBackup({ solvedCountries, theme }: { solvedCountries: string[]; theme?: ThemePreference }) {
@@ -115,7 +116,7 @@ export default function App() {
   }
 
   function selectRandom() {
-    const others = countries.filter((country) => country.code !== round?.country.code)
+    const others = quizCountries.filter((country) => country.code !== round?.country.code)
     const unanswered = others.filter((country) => !mastered.has(country.code))
     const pool = unanswered.length ? unanswered : others
     const country = pool[Math.floor(Math.random() * pool.length)]
@@ -185,8 +186,8 @@ export default function App() {
         <div className="header-tools">
           {atlas && !exploring && (
             <div className="progress-summary">
-              <span><span className="progress-label">Solved </span><strong>{completedCount}</strong> / {countries.length}</span>
-              <progress max={countries.length} value={completedCount} aria-label="Countries solved" />
+              <span><span className="progress-label">Solved </span><strong>{completedCount}</strong> / {quizCountries.length}</span>
+              <progress max={quizCountries.length} value={completedCount} aria-label="Countries solved" />
             </div>
           )}
           <BackupControls solvedCountries={mastered} theme={themePreference} onImport={applyBackup} />
@@ -203,7 +204,7 @@ export default function App() {
             {atlas ? (
               <WorldMap
                 geography={atlas.geography}
-                countries={countries}
+                countries={exploring ? countries : quizCountries}
                 interactive={exploring || round?.stage === 'map'}
                 onSelectCountry={selectLocation}
                 countryFocus={exploring ? countryFocus : undefined}
@@ -245,7 +246,7 @@ export default function App() {
 
         {!exploring && round && (
           <QuizPanel
-            countries={countries}
+            countries={quizCountries}
             round={round}
             onRandom={selectRandom}
             onName={selectName}
@@ -256,7 +257,7 @@ export default function App() {
 
         {!exploring && atlas && (
           <FlagGallery
-            countries={countries}
+            countries={quizCountries}
             mastered={mastered}
             selectedCode={round?.country.code}
             onSelect={selectFlag}

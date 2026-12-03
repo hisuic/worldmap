@@ -9,6 +9,7 @@ export type City = {
 
 export type Country = {
   code: string
+  exploreOnly?: boolean
   name: string
   nameEn: string
   region: string
