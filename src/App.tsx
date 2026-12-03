@@ -272,6 +272,7 @@ export default function App() {
           country={details}
           geography={atlas.geography}
           showNotes={exploring}
+          correct={!exploring && round?.stage === 'done'}
           onClose={closeResult}
           onNext={exploring ? undefined : selectRandom}
         />
