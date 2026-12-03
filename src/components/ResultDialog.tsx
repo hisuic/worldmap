@@ -58,7 +58,7 @@ export function ResultDialog({ country, geography, onClose, onNext, showNotes = 
       <article className="result-card">
         <header className="result-header">
           {country.flag && (
-            <div className="result-flag"><img src={atlasUrl(country.flag)} alt={`Flag of ${country.nameEn}`} /></div>
+            <div className="result-flag"><img src={atlasUrl(country.flag)} alt={country.flagLabel ?? `Flag of ${country.nameEn}`} /></div>
           )}
           <div>
             {onNext && <p className="result-success answer-correct"><Check size={14} strokeWidth={3} aria-hidden="true" /> Correct!</p>}

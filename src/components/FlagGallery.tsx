@@ -11,6 +11,7 @@ const regions = [
   { key: '南アメリカ', label: 'South America' },
   { key: 'オセアニア', label: 'Oceania' },
 ]
+const otherRegion = { key: 'その他の地域', label: 'Other' }
 
 type FlagGalleryProps = {
   countries: Country[]
@@ -23,7 +24,9 @@ type FlagGalleryProps = {
 
 export function FlagGallery({ countries, mastered, selectedCode, onSelect, onRandom }: FlagGalleryProps) {
   const [region, setRegion] = useState('all')
-  const visible = countries.filter(hasFlag).filter((country) => region === 'all' || country.region === region)
+  const flagged = countries.filter(hasFlag)
+  const filters = flagged.some((country) => country.region === otherRegion.key) ? [...regions, otherRegion] : regions
+  const visible = flagged.filter((country) => region === 'all' || country.region === region)
 
   return (
     <section className="gallery" id="flag-gallery" aria-labelledby="flags-title">
@@ -37,7 +40,7 @@ export function FlagGallery({ countries, mastered, selectedCode, onSelect, onRan
         )}
       </div>
       <div className="region-filters" role="group" aria-label="Filter by region">
-        {regions.map((filter) => (
+        {filters.map((filter) => (
           <button key={filter.key} type="button" aria-pressed={region === filter.key} onClick={() => setRegion(filter.key)}>
             {filter.label}
           </button>
@@ -54,7 +57,8 @@ export function FlagGallery({ countries, mastered, selectedCode, onSelect, onRan
                   className="flag-tile"
                   aria-label={mastered ? `Flag ${index + 1}${completed ? ' (solved)' : ''}` : country.nameEn}
                   aria-pressed={country.code === selectedCode}
-                  title={mastered ? undefined : country.nameEn}
+                  title={mastered ? undefined : country.flagLabel ? `${country.nameEn} · ${country.flagLabel}` : country.nameEn}
+                  aria-description={mastered ? undefined : country.flagLabel}
                   onClick={() => onSelect(country)}
                 >
                   <img className="flag-preview" src={atlasUrl(country.flag)} alt="" loading="lazy" decoding="async" />

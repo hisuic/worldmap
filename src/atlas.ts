@@ -14,6 +14,7 @@ export type Country = {
   nameEn: string
   region: string
   flag?: string
+  flagLabel?: string
   language?: string
   languageEn?: string
   languageTag?: string
