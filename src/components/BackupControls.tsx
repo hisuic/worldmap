@@ -10,6 +10,7 @@ import './BackupControls.css'
 
 type BackupControlsProps = {
   solvedCountries: ReadonlySet<string>
+  clears: number
   theme: ThemePreference
   onImport: (result: Awaited<ReturnType<typeof importAppBackup>>) => void
 }
@@ -27,7 +28,7 @@ function downloadBackup(backup: Blob) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function BackupControls({ solvedCountries, theme, onImport }: BackupControlsProps) {
+export function BackupControls({ solvedCountries, clears, theme, onImport }: BackupControlsProps) {
   const panelId = useId()
   const [open, setOpen] = useState(false)
   const [operation, setOperation] = useState<'import' | 'export' | null>(null)
@@ -87,7 +88,7 @@ export function BackupControls({ solvedCountries, theme, onImport }: BackupContr
     setOperation('export')
     setNotice(null)
     try {
-      downloadBackup(await exportAppBackup({ solvedCountries: [...solvedCountries], theme }))
+      downloadBackup(await exportAppBackup({ solvedCountries: [...solvedCountries], clears, theme }))
       setNotice({ message: 'Backup file downloaded.' })
     } catch {
       setNotice({ message: 'Could not export your data.', error: true })

@@ -144,8 +144,17 @@ export default function App() {
     setProgress((current) => addSolved(current, [], quizCodes))
   }, [quizCodes])
 
-  function applyBackup({ solvedCountries, theme }: { solvedCountries: string[]; theme?: ThemePreference }) {
-    if (solvedCountries.length) setProgress((current) => addSolved(current, solvedCountries, quizCodes))
+  function applyBackup({ solvedCountries, clears, theme }: {
+    solvedCountries: string[]
+    clears?: number
+    theme?: ThemePreference
+  }) {
+    // Keep the higher clear count so importing the same backup twice does not add clears.
+    setProgress((current) => addSolved(
+      clears !== undefined && clears > current.clears ? { ...current, clears } : current,
+      solvedCountries,
+      quizCodes,
+    ))
     if (theme !== undefined) setThemePreference(theme)
   }
 
@@ -247,7 +256,7 @@ export default function App() {
               </span>
             </div>
           )}
-          <BackupControls solvedCountries={mastered} theme={themePreference} onImport={applyBackup} />
+          <BackupControls solvedCountries={mastered} clears={progress.clears} theme={themePreference} onImport={applyBackup} />
           <ThemeToggle preference={themePreference} onChange={setThemePreference} />
         </div>
       </header>

@@ -6,7 +6,7 @@ type NoteStorageErrorReason = 'invalid-image-type' | 'image-too-large' | 'invali
 type NoteImageType = 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif'
 type StoredNoteImage = { id: string; name: string; type: NoteImageType; bytes: ArrayBuffer }
 type StoredCountryNote = { code: string; markdown: string; images: StoredNoteImage[] }
-type BackupSettings = { solvedCountries: string[]; theme?: ThemePreference }
+type BackupSettings = { solvedCountries: string[]; clears?: number; theme?: ThemePreference }
 
 export class NoteStorageError extends Error {
   constructor(readonly reason: NoteStorageErrorReason) {
@@ -163,14 +163,16 @@ function encodeImage({ id, name, type, bytes: buffer }: StoredNoteImage) {
   return { id, name, type, data: parts.join('') }
 }
 
-export async function exportAppBackup({ solvedCountries, theme }: {
+export async function exportAppBackup({ solvedCountries, clears, theme }: {
   solvedCountries: string[]
+  clears: number
   theme: ThemePreference
 }): Promise<Blob> {
   const header = JSON.stringify({
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
     solvedCountries: [...new Set(solvedCountries.filter(isCountryCode))].sort(),
+    clears,
     theme,
   })
   const database = await openNotesDatabase()
@@ -193,6 +195,10 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 function isCountryCode(value: unknown): value is string {
   return typeof value === 'string' && COUNTRY_CODE.test(value)
+}
+
+function isClearCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 }
 
 function isNoteCode(value: unknown): value is string {
@@ -225,14 +231,17 @@ function readBackupSettings(backup: Record<string, unknown>): BackupSettings {
     return { solvedCountries: [] }
   }
 
-  const { solvedCountries, theme } = backup
+  const { solvedCountries, clears, theme } = backup
   if (backup.format !== BACKUP_FORMAT || backup.version !== BACKUP_VERSION ||
       !Array.isArray(solvedCountries) || !solvedCountries.every(isCountryCode) ||
+      (clears !== undefined && !isClearCount(clears)) ||
       (theme !== undefined && theme !== null && theme !== 'light' && theme !== 'dark')) {
     throw new NoteStorageError('invalid-backup')
   }
 
   const settings: BackupSettings = { solvedCountries: [...new Set(solvedCountries)] }
+  // Backups made before clears were counted leave out the field.
+  if (isClearCount(clears)) settings.clears = clears
   if (theme !== undefined) settings.theme = theme
   return settings
 }
