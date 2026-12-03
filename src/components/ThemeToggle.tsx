@@ -1,31 +1,14 @@
 import { Moon, Sun } from 'lucide-react'
-import { useEffect, useLayoutEffect, useState } from 'react'
 import type { ThemePreference } from '../country-notes'
-
-const darkPreference = '(prefers-color-scheme: dark)'
+import type { Theme } from '../theme'
 
 type ThemeToggleProps = {
-  preference: ThemePreference
+  theme: Theme
   onChange: (theme: ThemePreference) => void
 }
 
-export function ThemeToggle({ preference, onChange }: ThemeToggleProps) {
-  const [systemDark, setSystemDark] = useState(() => matchMedia(darkPreference).matches)
-  const theme = preference ?? (systemDark ? 'dark' : 'light')
+export function ThemeToggle({ theme, onChange }: ThemeToggleProps) {
   const label = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
-
-  useEffect(() => {
-    const media = matchMedia(darkPreference)
-    const update = () => setSystemDark(media.matches)
-    update()
-    media.addEventListener('change', update)
-    return () => media.removeEventListener('change', update)
-  }, [])
-
-  useLayoutEffect(() => {
-    document.documentElement.dataset.theme = theme
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#111111' : '#ffffff')
-  }, [theme])
 
   return (
     <button

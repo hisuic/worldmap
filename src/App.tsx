@@ -9,6 +9,7 @@ import { QuizPanel, type Round } from './components/QuizPanel'
 import { ResultDialog } from './components/ResultDialog'
 import { ThemeToggle } from './components/ThemeToggle'
 import { WorldMap } from './components/WorldMap'
+import { useTheme } from './theme'
 
 const masteredKey = 'worldmap.mastered'
 const clearsKey = 'worldmap.clears'
@@ -88,6 +89,7 @@ export default function App() {
   const [attempt, setAttempt] = useState(0)
   const [progress, setProgress] = useState(readProgress)
   const [themePreference, setThemePreference] = useState(readThemePreference)
+  const theme = useTheme(themePreference)
   const [mode, setMode] = useState<'quiz' | 'explore'>('explore')
   const [countryFocus, setCountryFocus] = useState<{ code: string }>()
   const [round, setRound] = useState<Round | null>(null)
@@ -257,7 +259,7 @@ export default function App() {
             </div>
           )}
           <BackupControls solvedCountries={mastered} clears={progress.clears} theme={themePreference} onImport={applyBackup} />
-          <ThemeToggle preference={themePreference} onChange={setThemePreference} />
+          <ThemeToggle theme={theme} onChange={setThemePreference} />
         </div>
       </header>
 
