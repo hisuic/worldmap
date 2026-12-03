@@ -36,6 +36,7 @@ COUNTRY_NAMES = {
     "ml": "マリ",
     "mn": "モンゴル",
     "th": "タイ",
+    "tw": "台湾",
 }
 COUNTRY_NAMES_EN = {
     "ci": "Côte d’Ivoire",
@@ -72,7 +73,9 @@ LOCAL_NAME_COLUMNS = {
     "ur": "NAME_UR",
     "vi": "NAME_VI",
     "zh-Hans": "NAME_ZH",
+    "zh-Hant": "NAME_ZHT",
 }
+EXPLORE_ONLY_CODES = {"gl"}
 # Keep additional coastline detail where a small territory or coastal capital
 # would otherwise be hard to place on its country map.
 DETAILED_GEOMETRY = {
@@ -114,8 +117,8 @@ def languages_by_country():
                 "languageTag": tag,
                 "greeting": greeting,
             }
-    if len(languages) != 195:
-        raise ValueError("The quiz must contain 193 UN members and two observer states.")
+    if len(languages.keys() - EXPLORE_ONLY_CODES) != 196 or not EXPLORE_ONLY_CODES.issubset(languages):
+        raise ValueError("The atlas must contain 196 quiz entries and all Explore-only regions.")
     return languages
 
 
@@ -316,6 +319,8 @@ def generate(cache, stage):
             "capital": capital,
             "cities": cities,
         }
+        if code in EXPLORE_ONLY_CODES:
+            country["exploreOnly"] = True
         for field, group in (
             ("capitalLabel", "capitalLabels"),
             ("capitalLabelEn", "capitalLabelsEn"),

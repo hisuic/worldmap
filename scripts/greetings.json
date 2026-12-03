@@ -40,6 +40,7 @@
   "ja": ["日本語","こんにちは！今日はいい天気ですね。調子はどうですか？","jp","Japanese"],
   "ka": ["ジョージア語","გამარჯობა! როგორ ხართ?","ge","Georgian"],
   "kk": ["カザフ語","Сәлеметсіз бе! Қалыңыз қалай?","kz","Kazakh"],
+  "kl": ["グリーンランド語","Aluu! Qanoq ippit?","gl","Greenlandic"],
   "km": ["クメール語","សួស្តី! អ្នកសុខសប្បាយទេ?","kh","Khmer"],
   "ko": ["韓国語","안녕하세요! 잘 지내세요?","kp kr","Korean"],
   "ky": ["キルギス語","Саламатсызбы! Кандайсыз?","kg","Kyrgyz"],
@@ -92,5 +93,6 @@
   "uz": ["ウズベク語","Salom! Qalaysiz?","uz","Uzbek"],
   "vi": ["ベトナム語","Xin chào! Bạn có khỏe không?","vn","Vietnamese"],
   "wo": ["ウォロフ語","Nanga def?","gm","Wolof"],
-  "zh-Hans": ["中国語（普通話）","你好！你好吗？","cn sg","Mandarin Chinese"]
+  "zh-Hans": ["中国語（普通話）","你好！你好吗？","cn sg","Mandarin Chinese"],
+  "zh-Hant": ["中国語（台湾華語）","你好！今天過得怎麼樣？","tw","Mandarin Chinese"]
 }

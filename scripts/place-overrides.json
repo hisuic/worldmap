@@ -4,6 +4,7 @@
     "bj": "Porto-Novo",
     "bo": "Sucre",
     "ci": "Yamoussoukro",
+    "gl": "Nuuk",
     "lk": "Sri Jayawardenepura Kotte",
     "mm": "Naypyidaw",
     "tz": "Dodoma",
@@ -41,6 +42,7 @@
     "jp": ["Ōsaka", "Nagoya", "Sapporo"],
     "mr": ["Nema", "Nouadhibou", "Kiffa"],
     "ps": ["Ramallah", "Gaza City", "Nablus"],
+    "tw": ["Kaohsiung", "Taichung", "Tainan"],
     "us": ["New York", "Los Angeles", "Chicago"],
     "za": ["Cape Town", "Bloemfontein", "Johannesburg"]
   },

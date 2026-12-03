@@ -2,7 +2,7 @@
 
 ## 収録範囲
 
-クイズは国連加盟国193か国と、オブザーバー国家のバチカン（聖座）・パレスチナを対象にしています。地域分類は Natural Earth の大陸区分に基づきます。 [国連加盟国一覧](https://www.un.org/en/about-us/member-states) · [国連オブザーバー国家](https://www.un.org/en/about-us/non-member-states)
+クイズは国連加盟国193か国、オブザーバー国家のバチカン（聖座）・パレスチナ、台湾の計196件を対象にしています。Explore ではグリーンランドも閲覧できます。地域分類は Natural Earth の大陸区分に基づきます。 [国連加盟国一覧](https://www.un.org/en/about-us/member-states) · [国連オブザーバー国家](https://www.un.org/en/about-us/non-member-states) · [台湾外交部の概要](https://ws.mofa.gov.tw/001/Upload/402/relfile/20/422/779bb0cb-5fcb-47eb-8e82-84ac0c39d61b.pdf#page=4)
 
 ## 地図と都市
 
