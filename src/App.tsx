@@ -1,4 +1,4 @@
-import { CircleX, Map, RotateCw } from 'lucide-react'
+import { CircleX, Eye, Map, RotateCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { hasFlag, loadAtlas, type Atlas, type Country, type FlaggedCountry } from './atlas'
 import type { ThemePreference } from './country-notes'
@@ -13,6 +13,8 @@ import { WorldMap } from './components/WorldMap'
 const masteredKey = 'worldmap.mastered'
 const themeKey = 'worldmap.theme'
 const noCountries: Country[] = []
+// A revealed answer is zoomed in, but its surrounding region stays in view.
+const revealZoom = 5.6
 
 function readMastered(): Set<string> {
   try {
@@ -102,6 +104,10 @@ export default function App() {
   const countries = atlas?.countries ?? noCountries
   const quizCountries = useMemo(() => countries.filter((country) => !country.exploreOnly).filter(hasFlag), [countries])
   const completedCount = quizCountries.filter((country) => mastered.has(country.code)).length
+  const revealFocus = useMemo(
+    () => round?.stage === 'revealed' ? { code: round.country.code, maxScale: revealZoom } : undefined,
+    [round],
+  )
   const exploring = mode === 'explore'
 
   function applyBackup({ solvedCountries, theme }: { solvedCountries: string[]; theme?: ThemePreference }) {
@@ -149,6 +155,14 @@ export default function App() {
     } else {
       setRound({ ...round, wrongCode: code })
     }
+  }
+
+  function giveUp() {
+    if (round?.stage !== 'name' && round?.stage !== 'map') return
+
+    // A revealed answer does not count as solved, so the country can come up again.
+    setRound({ stage: 'revealed', country: round.country, nameSolved: round.stage === 'map' })
+    focusElement('map-panel')
   }
 
   function showFlags() {
@@ -208,7 +222,7 @@ export default function App() {
                 interactive={exploring || round?.stage === 'map'}
                 showHoverNames={exploring}
                 onSelectCountry={selectLocation}
-                countryFocus={exploring ? countryFocus : undefined}
+                countryFocus={exploring ? countryFocus : revealFocus}
                 solvedCountryCodes={exploring ? undefined : mastered}
                 incorrectCountryId={!exploring && round?.stage === 'map' ? round.wrongCode : undefined}
                 correctCountryId={!exploring && round?.stage === 'done' ? round.country.code : undefined}
@@ -241,6 +255,12 @@ export default function App() {
                   <span>Find {round.country.nameEn} on the map.</span>
                 </span>
               )}
+              {!exploring && round?.stage === 'revealed' && (
+                <span>
+                  <strong><Eye size={15} aria-hidden="true" /> Answer</strong>
+                  <span>{round.country.nameEn}</span>
+                </span>
+              )}
             </div>
           </div>
         </section>
@@ -252,6 +272,7 @@ export default function App() {
             onRandom={selectRandom}
             onName={selectName}
             onFlags={showFlags}
+            onGiveUp={giveUp}
             onResult={() => setDetails(round.country)}
           />
         )}

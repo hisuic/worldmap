@@ -1,4 +1,4 @@
-import { Check, CircleCheck, CircleX, Flag, Search } from 'lucide-react'
+import { Check, CircleCheck, CircleX, Eye, Flag, Search } from 'lucide-react'
 import { useState } from 'react'
 import { atlasUrl, normalizeCountryName, type Country, type FlaggedCountry } from '../atlas'
 
@@ -6,6 +6,7 @@ export type Round =
   | { stage: 'name'; country: FlaggedCountry; wrongName?: string }
   | { stage: 'map'; country: FlaggedCountry; wrongCode?: string }
   | { stage: 'done'; country: FlaggedCountry }
+  | { stage: 'revealed'; country: FlaggedCountry; nameSolved: boolean }
 
 type QuizPanelProps = {
   countries: Country[]
@@ -13,6 +14,7 @@ type QuizPanelProps = {
   onRandom: () => void
   onName: (country: Country) => void
   onFlags: () => void
+  onGiveUp: () => void
   onResult: () => void
 }
 
@@ -59,8 +61,9 @@ function NameChoices({
   )
 }
 
-export function QuizPanel({ countries, round, onRandom, onName, onFlags, onResult }: QuizPanelProps) {
-  const nameDone = round.stage !== 'name'
+export function QuizPanel({ countries, round, onRandom, onName, onFlags, onGiveUp, onResult }: QuizPanelProps) {
+  const nameDone = round.stage === 'map' || round.stage === 'done' || (round.stage === 'revealed' && round.nameSolved)
+  const finished = round.stage === 'done' || round.stage === 'revealed'
 
   return (
     <section className="panel quiz-panel" aria-labelledby="quiz-title">
@@ -69,7 +72,7 @@ export function QuizPanel({ countries, round, onRandom, onName, onFlags, onResul
         <button className="text-button change-flag" type="button" onClick={onFlags}>Choose another flag</button>
       </header>
       <ol className="quiz-steps" aria-label="Quiz steps">
-        <li className={nameDone ? 'step-complete' : 'step-active'} aria-current={!nameDone ? 'step' : undefined}>
+        <li className={nameDone ? 'step-complete' : round.stage === 'name' ? 'step-active' : ''} aria-current={round.stage === 'name' ? 'step' : undefined}>
           <span>{nameDone ? <Check size={13} strokeWidth={3} aria-hidden="true" /> : '1'}</span>
           Name the country
         </li>
@@ -85,9 +88,15 @@ export function QuizPanel({ countries, round, onRandom, onName, onFlags, onResul
           </div>
           {round.stage === 'name' ? <h3>Which country's flag?</h3> : (
             <div>
-              <p className="answer-status answer-correct" role="status">
-                <CircleCheck size={16} aria-hidden="true" /> Correct!
-              </p>
+              {round.stage === 'revealed' ? (
+                <p className="answer-status">
+                  <Eye size={16} aria-hidden="true" /> Answer
+                </p>
+              ) : (
+                <p className="answer-status answer-correct" role="status">
+                  <CircleCheck size={16} aria-hidden="true" /> Correct!
+                </p>
+              )}
               <h3>{round.country.nameEn}</h3>
             </div>
           )}
@@ -100,12 +109,16 @@ export function QuizPanel({ countries, round, onRandom, onName, onFlags, onResul
             </div>
           </>
         )}
-        {round.stage === 'done' && (
-          <div className="quiz-actions">
-            <button className="button button-secondary" type="button" onClick={onResult}>View country</button>
-            <button className="button button-primary" type="button" onClick={onRandom}>Next question</button>
-          </div>
-        )}
+        <div className="quiz-actions">
+          {finished ? (
+            <>
+              <button className="button button-secondary" type="button" onClick={onResult}>View country</button>
+              <button className="button button-primary" type="button" onClick={onRandom}>Next question</button>
+            </>
+          ) : (
+            <button className="button button-secondary" type="button" onClick={onGiveUp}>Give up</button>
+          )}
+        </div>
       </div>
     </section>
   )
