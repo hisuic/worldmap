@@ -59,6 +59,9 @@ const zoomEpsilon = 0.00001
 // Zoom per wheel pixel, as a natural log. Trackpad pinches send small Ctrl+wheel deltas.
 const pinchZoomRate = 0.01
 const wheelZoomRate = 0.003
+const wheelLinePixels = 40
+// Coalesced or free-spinning wheel events zoom by at most a factor of two each.
+const maxWheelZoomStep = Math.LN2
 const initialViewport = { scale: 1, x: 0, y: 0 }
 const smallCountryArea = 8
 const overviewMarkerArea = 2.5
@@ -377,16 +380,21 @@ export function WorldMap({
     if (!map || !element) return
 
     const zoomFromWheel = (event: WheelEvent) => {
-      if (!event.cancelable || event.deltaY === 0) return
+      // Firefox reports lines unless deltaY is read before deltaMode.
+      const deltaY = event.deltaY
+      if (!event.cancelable || deltaY === 0) return
 
       event.preventDefault()
       const { left, top } = element.getBoundingClientRect()
       const anchor: Point = [event.clientX - left, event.clientY - top]
       const deltaMode = event.deltaMode
-      const unit = deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : deltaMode === WheelEvent.DOM_DELTA_PAGE ? size.height : 1
+      const unit = deltaMode === WheelEvent.DOM_DELTA_LINE
+        ? wheelLinePixels
+        : deltaMode === WheelEvent.DOM_DELTA_PAGE ? size.height : 1
       const rate = event.ctrlKey ? pinchZoomRate : wheelZoomRate
+      const step = Math.max(-maxWheelZoomStep, Math.min(maxWheelZoomStep, -deltaY * unit * rate))
       const previous = constrain(latestViewport.current, size)
-      const scale = constrainScale(previous.scale * Math.exp(-event.deltaY * unit * rate))
+      const scale = constrainScale(previous.scale * Math.exp(step))
       updateViewport(scaleAround(previous, anchor, anchor, scale))
     }
 
